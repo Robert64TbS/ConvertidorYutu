@@ -21,16 +21,21 @@ backend/
     config.py            # Settings (pydantic-settings, lee .env)
     schemas.py           # Modelos Pydantic de entrada/salida
     queue.py             # Conexión Redis y cola RQ
+    api/info.py          # GET /info?url= (vista previa: título, canal, duración, calidades)
     api/jobs.py          # POST /jobs, GET /jobs/{id}, GET /jobs/{id}/file
-    services/downloader.py  # Todo lo que toca yt-dlp vive aquí
-    worker/tasks.py      # Tarea `convert` que ejecuta el worker
+    services/downloader.py  # Todo lo que toca yt-dlp vive aquí (incluye errores amables)
+    services/quality.py  # Calidades disponibles y sus nombres en lenguaje simple
+    worker/tasks.py      # Tarea `convert`: progreso por etapas en job.meta
     worker/cleanup.py    # Borrado de archivos vencidos
-  tests/
+  tests/                 # yt-dlp se simula: las pruebas no salen a internet
 frontend/
   src/
-    api/jobs.ts          # Cliente HTTP tipado (única capa que llama a fetch)
-    components/          # ConverterForm, JobProgress
-    App.vue              # Orquesta el formulario y el polling
+    api/client.ts        # Única capa que llama a fetch
+    api/info.ts, api/jobs.ts  # Tipos y funciones por endpoint
+    composables/         # useTheme, useVideoInfo (debounce + abort), useConversion (polling)
+    components/          # Piezas de la interfaz (ver DESIGN.md)
+    utils/youtube.ts     # Validación del enlace y formato de duración
+    App.vue              # Orquesta los 3 pasos
 ```
 
 ## Comandos
@@ -51,7 +56,9 @@ cd frontend; npm run build         # Type-check + build
 - Cada trabajo escribe solo en `downloads/<job_id>/`. Al servir un archivo, comprueba que esté dentro de `DOWNLOADS_DIR`.
 - Los mensajes de error que ve el usuario se guardan en `job.meta["error"]`, en español y sin detalles internos.
 - El frontend llama a la API vía `/api/*` (proxy de Vite). No hardcodees `localhost:8000` en componentes.
+- **Interfaz**: sigue [DESIGN.md](DESIGN.md). Textos en español, de tú, en lenguaje simple; siempre una opción marcada por defecto; cada error dice qué hacer.
 - Configuración nueva → agrégala a `config.py` y a `backend/.env.example`.
+- El worker no recarga el código solo: tras cambiar `tasks.py` o `services/`, `docker compose restart worker`.
 - Antes de dar algo por terminado: `pytest` en verde y `npm run build` sin errores de tipos.
 
 ## Notas sobre YouTube

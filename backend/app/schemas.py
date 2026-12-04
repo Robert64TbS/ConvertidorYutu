@@ -1,6 +1,8 @@
 from enum import Enum
 
-from pydantic import BaseModel, HttpUrl
+from pydantic import BaseModel, HttpUrl, model_validator
+
+from app.services.quality import AUDIO_QUALITIES, VIDEO_QUALITIES
 
 
 class OutputFormat(str, Enum):
@@ -15,14 +17,53 @@ class JobStatus(str, Enum):
     failed = "failed"
 
 
+class JobStage(str, Enum):
+    queued = "queued"
+    downloading = "downloading"
+    converting = "converting"
+    finished = "finished"
+    failed = "failed"
+
+
+class QualityOption(BaseModel):
+    id: str
+    label: str
+    detail: str
+
+
+class VideoInfo(BaseModel):
+    id: str
+    title: str
+    channel: str | None = None
+    duration: int | None = None
+    thumbnail: str | None = None
+    too_long: bool = False
+    max_duration: int
+    audio_qualities: list[QualityOption]
+    video_qualities: list[QualityOption]
+    default_audio_quality: str
+    default_video_quality: str | None = None
+
+
 class JobCreate(BaseModel):
     url: HttpUrl
     format: OutputFormat
+    quality: str | None = None
+
+    @model_validator(mode="after")
+    def check_quality(self) -> "JobCreate":
+        if self.quality is None:
+            return self
+        allowed = AUDIO_QUALITIES if self.format is OutputFormat.mp3 else VIDEO_QUALITIES
+        if self.quality not in allowed:
+            raise ValueError(f"Calidad no válida para {self.format.value}.")
+        return self
 
 
 class JobRead(BaseModel):
     id: str
     status: JobStatus
+    stage: JobStage
     progress: float | None = None
     title: str | None = None
     error: str | None = None

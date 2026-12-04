@@ -7,8 +7,8 @@ from rq.job import Job
 
 from app.config import get_settings
 from app.queue import get_queue, get_redis
-from app.schemas import JobCreate, JobRead, JobStatus
-from app.services.downloader import is_youtube_url
+from app.schemas import JobCreate, JobRead, JobStage, JobStatus
+from app.services.downloader import GENERIC_ERROR, is_youtube_url
 from app.worker.tasks import convert
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
@@ -36,10 +36,15 @@ def _to_read(job: Job) -> JobRead:
     status = _STATUS_MAP.get(job.get_status(refresh=True), JobStatus.queued)
     error = job.meta.get("error")
     if status is JobStatus.failed and not error:
-        error = "La conversión falló."
+        error = GENERIC_ERROR
+    if status in (JobStatus.finished, JobStatus.failed):
+        stage = JobStage(status.value)
+    else:
+        stage = JobStage(job.meta.get("stage") or "queued")
     return JobRead(
         id=job.id,
         status=status,
+        stage=stage,
         progress=job.meta.get("progress"),
         title=job.meta.get("title"),
         error=error,
@@ -51,7 +56,7 @@ def _to_read(job: Job) -> JobRead:
 def create_job(payload: JobCreate) -> JobRead:
     url = str(payload.url)
     if not is_youtube_url(url):
-        raise HTTPException(status_code=422, detail="El enlace debe ser de YouTube.")
+        raise HTTPException(status_code=422, detail="Este enlace no es de YouTube. Revisa que lo copiaste completo.")
 
     settings = get_settings()
     ttl = settings.file_ttl_minutes * 60
@@ -59,6 +64,7 @@ def create_job(payload: JobCreate) -> JobRead:
         convert,
         url,
         payload.format.value,
+        payload.quality,
         job_timeout=settings.job_timeout_seconds,
         result_ttl=ttl,
         failure_ttl=ttl,

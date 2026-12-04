@@ -10,29 +10,27 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] `pytest` en verde: 9 pruebas (2026-12-04)
 - [x] `npm install` y `npm run build` sin errores de tipos (2026-12-04)
 - [x] Fijar `opentelemetry-api<1.46`: con 1.46 la telemetría de FastAPI rompía todas las rutas con error 500 (2026-12-04)
+- [x] **Bloque 1** (2026-12-04): dirección visual en `DESIGN.md`; `GET /info` con vista previa; calidad elegible (MP3 128/192/320 kbps, MP4 hasta lo que tenga el video, máx. 1080p); título, artista y portada en el MP3; progreso por etapas (descargando/convirtiendo); errores amables (privado, edad, miembros, país, no disponible, conexión, playlist, en vivo); interfaz en dos columnas con 3 pasos guiados, tema automático + botón, validación del enlace en el cliente y "Convertir otro video". 32 pruebas en verde.
 
 ## Por hacer (para la primera versión funcional)
 
 ### Puesta en marcha
 - [ ] Probar una conversión MP3 y una MP4 de punta a punta. **Bloqueado en la red de la oficina**: un firewall Fortinet intercepta el HTTPS de YouTube con un certificado en el que ni Windows confía (`CERTIFICATE_VERIFY_FAILED`). Probar en otra red o pedir a TI el certificado CA oficial. No desactivar la verificación SSL.
+- [ ] Probar el Bloque 1 con YouTube real (fuera de la red de la oficina): vista previa, cada calidad, portada y etiquetas en el MP3, progreso de MP4 (video + audio) y mensajes de error reales
+- [ ] El texto "disponible por 30 minutos" está fijo en `ConversionPanel.vue`: tomarlo de `FILE_TTL_MINUTES` (por ejemplo, devolverlo en `/info`)
 - [ ] Revisar el aviso de npm: el `postinstall` de esbuild no se ejecutó (`npm install-scripts approve esbuild`). El build funciona igual.
 
 ### Backend
 - [ ] Programar la limpieza de archivos (`app/worker/cleanup.py`) cada X minutos: rq-scheduler, un contenedor con cron o una tarea al arrancar el worker
 - [ ] Rate limiting por IP en `POST /jobs` (por ejemplo con `slowapi`)
 - [ ] Límite de trabajos simultáneos por IP
-- [ ] Endpoint `GET /info?url=` que devuelva título, miniatura y duración antes de convertir
-- [ ] Manejar mejor los errores comunes de yt-dlp (video privado, con restricción de edad, no disponible en la región) con mensajes claros
 - [ ] Logging estructurado de trabajos (inicio, fin, duración, error)
 - [ ] Tests de `tasks.convert` y de `/jobs/{id}/file` con yt-dlp simulado (mock)
 
 ### Frontend
-- [ ] Mostrar miniatura, título y duración del video antes de convertir
-- [ ] Validar el enlace en el cliente antes de enviarlo
-- [ ] Estado vacío y estados de error más claros (red caída, trabajo expirado)
-- [ ] Botón "Convertir otro" que limpie el formulario al terminar
-- [ ] Revisar diseño responsive en móvil
-- [ ] Revisión de accesibilidad (foco, contraste, lectores de pantalla)
+- [ ] Mensaje específico cuando el trabajo expiró (404 al consultar o descargar)
+- [ ] Revisar diseño responsive en un celular real
+- [ ] Revisión de accesibilidad completa con lector de pantalla
 
 ### Documentación
 - [ ] Aviso legal visible en la interfaz (uso solo con contenido propio o con permiso)
@@ -40,18 +38,15 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 ## Mejoras a futuro
 
 ### Funcionalidad
-- [ ] Elegir calidad: bitrate de MP3 (128/192/320) y resolución de MP4 (360p–1080p)
 - [ ] Recortar un fragmento (inicio/fin) antes de convertir
 - [ ] Otros formatos de audio (M4A, OPUS, WAV) y video (WEBM)
-- [ ] Metadatos ID3 en el MP3: título, artista y portada
 - [ ] Descarga de playlists completas en un ZIP (con límite de videos)
 - [ ] Historial local de conversiones (localStorage)
 - [ ] Cola múltiple: pegar varios enlaces a la vez
 
 ### Experiencia
 - [ ] Progreso en tiempo real con SSE en lugar de polling
-- [ ] Mostrar también el progreso de la conversión de FFmpeg, no solo el de la descarga
-- [ ] Modo oscuro
+- [ ] Porcentaje real durante la conversión de FFmpeg (hoy solo se indica la etapa "Convirtiendo…")
 - [ ] PWA o "compartir a la app" desde el móvil
 - [ ] Internacionalización (español / inglés)
 

@@ -1,34 +1,23 @@
+import { apiUrl, request } from './client'
+
 export type OutputFormat = 'mp3' | 'mp4'
 export type JobStatus = 'queued' | 'started' | 'finished' | 'failed'
+export type JobStage = 'queued' | 'downloading' | 'converting' | 'finished' | 'failed'
 
 export interface Job {
   id: string
   status: JobStatus
+  stage: JobStage
   progress: number | null
   title: string | null
   error: string | null
   download_url: string | null
 }
 
-const BASE = '/api'
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    const detail = typeof body?.detail === 'string' ? body.detail : 'Error inesperado del servidor.'
-    throw new Error(detail)
-  }
-  return response.json() as Promise<T>
-}
-
-export function createJob(url: string, format: OutputFormat): Promise<Job> {
+export function createJob(url: string, format: OutputFormat, quality: string | null): Promise<Job> {
   return request<Job>('/jobs', {
     method: 'POST',
-    body: JSON.stringify({ url, format }),
+    body: JSON.stringify({ url, format, quality }),
   })
 }
 
@@ -37,5 +26,5 @@ export function getJob(id: string): Promise<Job> {
 }
 
 export function fileUrl(job: Job): string | null {
-  return job.download_url ? `${BASE}${job.download_url}` : null
+  return job.download_url ? apiUrl(job.download_url) : null
 }
