@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Archivos convertidos
+backend/downloads/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Entorno
+.env
+*.local
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
