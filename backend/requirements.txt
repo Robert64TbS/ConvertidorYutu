@@ -1,4 +1,6 @@
 fastapi>=0.115
+# La telemetría de FastAPI falla con opentelemetry-api 1.46 (get_logger cambió de firma)
+opentelemetry-api<1.46
 uvicorn[standard]>=0.32
 pydantic-settings>=2.6
 redis>=5.2

@@ -5,14 +5,17 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 ## Hecho
 
 - [x] Estructura inicial: FastAPI + RQ + yt-dlp, Vue 3 + Vite + Tailwind, Docker Compose (2026-12-04)
+- [x] Inicializar Git y hacer el primer commit (2026-12-04)
+- [x] `docker compose up --build` levanta Redis, API y worker (2026-12-04)
+- [x] `pytest` en verde: 9 pruebas (2026-12-04)
+- [x] `npm install` y `npm run build` sin errores de tipos (2026-12-04)
+- [x] Fijar `opentelemetry-api<1.46`: con 1.46 la telemetría de FastAPI rompía todas las rutas con error 500 (2026-12-04)
 
 ## Por hacer (para la primera versión funcional)
 
 ### Puesta en marcha
-- [ ] Levantar `docker compose up --build` y probar una conversión MP3 y una MP4 de punta a punta
-- [ ] `npm install` en `frontend/` y verificar que `npm run build` pasa sin errores de tipos
-- [ ] Correr `pytest` dentro del contenedor y confirmar que todo está en verde
-- [ ] Inicializar Git y hacer el primer commit
+- [ ] Probar una conversión MP3 y una MP4 de punta a punta. **Bloqueado en la red de la oficina**: un firewall Fortinet intercepta el HTTPS de YouTube con un certificado en el que ni Windows confía (`CERTIFICATE_VERIFY_FAILED`). Probar en otra red o pedir a TI el certificado CA oficial. No desactivar la verificación SSL.
+- [ ] Revisar el aviso de npm: el `postinstall` de esbuild no se ejecutó (`npm install-scripts approve esbuild`). El build funciona igual.
 
 ### Backend
 - [ ] Programar la limpieza de archivos (`app/worker/cleanup.py`) cada X minutos: rq-scheduler, un contenedor con cron o una tarea al arrancar el worker
