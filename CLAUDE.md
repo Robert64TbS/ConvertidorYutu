@@ -10,7 +10,7 @@ Web que convierte un enlace de YouTube a MP3 o MP4. El usuario pega el link, eli
 
 - **backend/**: FastAPI (Python 3.12), yt-dlp, FFmpeg, RQ + Redis.
 - **frontend/**: Vue 3 + Vite + TypeScript + Tailwind CSS 4 (sin Pinia por ahora).
-- **docker-compose.yml**: `redis`, `api` y `worker`. El frontend corre fuera de Docker con `npm run dev`.
+- **docker-compose.yml**: `redis`, `api`, `worker` y `cleaner` (borra archivos vencidos cada `CLEANUP_INTERVAL_MINUTES`). El frontend corre fuera de Docker con `npm run dev`.
 
 ## Estructura
 
@@ -25,9 +25,10 @@ backend/
     api/jobs.py          # POST /jobs, GET /jobs/{id}, GET /jobs/{id}/file
     services/downloader.py  # Todo lo que toca yt-dlp vive aquí (incluye errores amables)
     services/quality.py  # Calidades disponibles y sus nombres en lenguaje simple
+    services/limits.py   # Límites por IP en Redis (peticiones por ventana y trabajos en curso)
     worker/tasks.py      # Tarea `convert`: progreso por etapas en job.meta
     worker/cleanup.py    # Borrado de archivos vencidos
-  tests/                 # yt-dlp se simula: las pruebas no salen a internet
+  tests/                 # yt-dlp y Redis se simulan (fakeredis): las pruebas no salen a internet
 frontend/
   src/
     api/client.ts        # Única capa que llama a fetch
@@ -56,6 +57,8 @@ cd frontend; npm run build         # Type-check + build
 - Cada trabajo escribe solo en `downloads/<job_id>/`. Al servir un archivo, comprueba que esté dentro de `DOWNLOADS_DIR`.
 - Los mensajes de error que ve el usuario se guardan en `job.meta["error"]`, en español y sin detalles internos.
 - El frontend llama a la API vía `/api/*` (proxy de Vite). No hardcodees `localhost:8000` en componentes.
+- **Redis y la API solo escuchan en `127.0.0.1`.** No los publiques en `0.0.0.0`: Redis no tiene contraseña, y la API confía en `X-Forwarded-For` (`FORWARDED_ALLOW_IPS="*"`) porque solo Vite puede llegar a ella. Para compartir en la red se expone únicamente Vite (`npm run dev -- --host`).
+- Endpoints que llaman a YouTube o encolan trabajo llevan `Depends(rate_limit(...))`. Usa `queue.get_redis()` (no `from app.queue import get_redis`) para que las pruebas puedan sustituirlo.
 - **Interfaz**: sigue [DESIGN.md](DESIGN.md). Textos en español, de tú, en lenguaje simple; siempre una opción marcada por defecto; cada error dice qué hacer.
 - Configuración nueva → agrégala a `config.py` y a `backend/.env.example`.
 - El worker no recarga el código solo: tras cambiar `tasks.py` o `services/`, `docker compose restart worker`.

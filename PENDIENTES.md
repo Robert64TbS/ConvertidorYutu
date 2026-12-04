@@ -11,6 +11,8 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] `npm install` y `npm run build` sin errores de tipos (2026-12-04)
 - [x] Fijar `opentelemetry-api<1.46`: con 1.46 la telemetría de FastAPI rompía todas las rutas con error 500 (2026-12-04)
 - [x] **Bloque 1** (2026-12-04): dirección visual en `DESIGN.md`; `GET /info` con vista previa; calidad elegible (MP3 128/192/320 kbps, MP4 hasta lo que tenga el video, máx. 1080p); título, artista y portada en el MP3; progreso por etapas (descargando/convirtiendo); errores amables (privado, edad, miembros, país, no disponible, conexión, playlist, en vivo); interfaz en dos columnas con 3 pasos guiados, tema automático + botón, validación del enlace en el cliente y "Convertir otro video". 32 pruebas en verde.
+- [x] Aviso de uso responsable visible en el pie de página (2026-12-04)
+- [x] **Robustez básica** (2026-12-04): servicio `cleaner` que borra archivos vencidos cada 5 min; límites por IP (10 conversiones y 40 vistas previas cada 10 min, máx. 2 conversiones a la vez) con mensajes 429 en español y `Retry-After`; Redis y API publicados solo en `127.0.0.1`; Vite envía la IP real (`xfwd`); mensaje claro cuando un archivo ya expiró. 41 pruebas en verde.
 
 ## Por hacer (para la primera versión funcional)
 
@@ -21,19 +23,12 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [ ] Revisar el aviso de npm: el `postinstall` de esbuild no se ejecutó (`npm install-scripts approve esbuild`). El build funciona igual.
 
 ### Backend
-- [ ] Programar la limpieza de archivos (`app/worker/cleanup.py`) cada X minutos: rq-scheduler, un contenedor con cron o una tarea al arrancar el worker
-- [ ] Rate limiting por IP en `POST /jobs` (por ejemplo con `slowapi`)
-- [ ] Límite de trabajos simultáneos por IP
 - [ ] Logging estructurado de trabajos (inicio, fin, duración, error)
 - [ ] Tests de `tasks.convert` y de `/jobs/{id}/file` con yt-dlp simulado (mock)
 
 ### Frontend
-- [ ] Mensaje específico cuando el trabajo expiró (404 al consultar o descargar)
 - [ ] Revisar diseño responsive en un celular real
 - [ ] Revisión de accesibilidad completa con lector de pantalla
-
-### Documentación
-- [ ] Aviso legal visible en la interfaz (uso solo con contenido propio o con permiso)
 
 ## Mejoras a futuro
 
