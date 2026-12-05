@@ -3,43 +3,61 @@
 from rq import get_current_job
 
 from app.config import get_settings
-from app.services.downloader import DownloadError, download
+from app.services.downloader import GENERIC_ERROR, DownloadError, download
 
 
-def convert(url: str, fmt: str) -> dict:
+def convert(url: str, fmt: str, quality: str | None = None) -> dict:
     job = get_current_job()
     settings = get_settings()
     output_dir = settings.downloads_dir / job.id
 
-    def on_progress(d: dict) -> None:
-        if d.get("status") != "downloading":
-            return
-        total = d.get("total_bytes") or d.get("total_bytes_estimate")
-        if total:
-            job.meta["progress"] = round(d.get("downloaded_bytes", 0) / total * 100, 1)
-            job.save_meta()
+    # MP4 suele bajar video y audio por separado: cada parte es la mitad del progreso
+    expected_parts = 2 if fmt == "mp4" else 1
+    state = {"parts_done": 0}
 
-    job.meta["progress"] = 0
-    job.save_meta()
+    def update(stage: str, progress: float | None = None) -> None:
+        job.meta["stage"] = stage
+        if progress is not None:
+            # La barra nunca retrocede
+            job.meta["progress"] = max(job.meta.get("progress") or 0, round(progress, 1))
+        job.save_meta()
+
+    def on_progress(d: dict) -> None:
+        status = d.get("status")
+        if status == "downloading":
+            total = d.get("total_bytes") or d.get("total_bytes_estimate")
+            if total:
+                part = d.get("downloaded_bytes", 0) / total
+                overall = (state["parts_done"] + part) / expected_parts * 100
+                update("downloading", min(overall, 99))
+        elif status == "finished":
+            state["parts_done"] += 1
+
+    def on_postprocess(d: dict) -> None:
+        if d.get("status") == "started":
+            update("converting", 99)
+
+    update("downloading", 0)
 
     try:
         result = download(
             url,
             fmt,
             output_dir,
+            quality=quality,
             progress_hook=on_progress,
+            postprocessor_hook=on_postprocess,
             max_duration=settings.max_duration_seconds,
         )
     except DownloadError as exc:
         job.meta["error"] = str(exc)
-        job.save_meta()
+        update("failed")
         raise
     except Exception:
-        job.meta["error"] = "No se pudo convertir el video. Revisa el enlace e inténtalo de nuevo."
-        job.save_meta()
+        job.meta["error"] = GENERIC_ERROR
+        update("failed")
         raise
 
-    job.meta["progress"] = 100
     job.meta["title"] = result["title"]
-    job.save_meta()
+    update("finished", 100)
     return result

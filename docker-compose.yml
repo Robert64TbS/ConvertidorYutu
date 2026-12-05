@@ -1,8 +1,9 @@
 services:
   redis:
     image: redis:7-alpine
+    # Solo accesible desde esta PC: Redis no tiene contraseña
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
   api:
     build: ./backend
@@ -12,8 +13,12 @@ services:
         required: false
     environment:
       REDIS_URL: redis://redis:6379/0
+      # Se confía en X-Forwarded-For (lo envía el proxy de Vite) para conocer la IP real
+      # de cada visitante. Es seguro porque el puerto 8000 solo escucha en esta PC:
+      # nadie de la red puede llegar a la API sin pasar por Vite.
+      FORWARDED_ALLOW_IPS: "*"
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./backend:/app
     depends_on:
@@ -31,3 +36,13 @@ services:
       - ./backend:/app
     depends_on:
       - redis
+
+  # Borra los archivos convertidos que ya vencieron (FILE_TTL_MINUTES)
+  cleaner:
+    build: ./backend
+    command: python -m app.worker.cleanup --loop
+    env_file:
+      - path: ./backend/.env
+        required: false
+    volumes:
+      - ./backend:/app

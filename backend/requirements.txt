@@ -11,3 +11,4 @@ yt-dlp[default]>=2025.11.12
 # Desarrollo / pruebas
 pytest>=8.3
 httpx>=0.28
+fakeredis>=2.26

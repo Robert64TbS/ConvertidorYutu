@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/ConversionPanel.vue"
+        ],
+        "createdAt": "2026-12-04T21:47:18.689Z",
+        "reason": "Claude: disabled:text-slate-600 only applies together with disabled:bg-slate-300 (gray on gray, ~5:1 contrast), not on the indigo background"
+      }
+    ]
+  }
+}
