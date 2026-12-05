@@ -13,6 +13,7 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] **Bloque 1** (2026-12-04): dirección visual en `DESIGN.md`; `GET /info` con vista previa; calidad elegible (MP3 128/192/320 kbps, MP4 hasta lo que tenga el video, máx. 1080p); título, artista y portada en el MP3; progreso por etapas (descargando/convirtiendo); errores amables (privado, edad, miembros, país, no disponible, conexión, playlist, en vivo); interfaz en dos columnas con 3 pasos guiados, tema automático + botón, validación del enlace en el cliente y "Convertir otro video". 32 pruebas en verde.
 - [x] Aviso de uso responsable visible en el pie de página (2026-12-04)
 - [x] **Robustez básica** (2026-12-04): servicio `cleaner` que borra archivos vencidos cada 5 min; límites por IP (10 conversiones y 40 vistas previas cada 10 min, máx. 2 conversiones a la vez) con mensajes 429 en español y `Retry-After`; Redis y API publicados solo en `127.0.0.1`; Vite envía la IP real (`xfwd`); mensaje claro cuando un archivo ya expiró. 41 pruebas en verde.
+- [x] **Skin retro opcional** (2026-12-04): selector Clásico/Retro que se recuerda; skin inspirada en reproductores de los 2000 (pantalla LCD con ecualizador y texto que se desplaza, listas tipo playlist, botones con relieve) con las mismas reglas de uso que la clásica; lógica compartida en `useConverter`; íconos con Lucide, controles accesibles con Reka UI, VueUse y fuente VT323 cargada solo con la skin retro.
 
 ## Por hacer (para la primera versión funcional)
 
@@ -28,7 +29,8 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 
 ### Frontend
 - [ ] Revisar diseño responsive en un celular real
-- [ ] Revisión de accesibilidad completa con lector de pantalla
+- [ ] Revisión de accesibilidad completa con lector de pantalla (en las dos skins)
+- [ ] Probar la skin retro con miniaturas y títulos reales de YouTube (solo se probó con datos simulados)
 
 ## Mejoras a futuro
 

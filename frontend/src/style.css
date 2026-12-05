@@ -3,6 +3,118 @@
 /* Modo oscuro por clase (.dark en <html>), controlado por useTheme */
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-lcd: "VT323", ui-monospace, "Cascadia Mono", monospace;
+}
+
+/* ---------- Skin retro (ver DESIGN.md) ---------- */
+
+@utility retro-page {
+  background-color: #15181d;
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 6px);
+}
+
+/* Panel metálico con relieve hacia afuera */
+@utility retro-metal {
+  background: linear-gradient(180deg, #4a525f 0%, #363c47 45%, #2c313a 100%);
+  border: 2px solid;
+  border-color: #6b7586 #15181d #15181d #6b7586;
+}
+
+/* Hundido: pantallas, campos y listas */
+@utility retro-inset {
+  background-color: #050806;
+  border: 2px solid;
+  border-color: #15181d #6b7586 #6b7586 #15181d;
+}
+
+@utility retro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: #e6ecf5;
+  background: linear-gradient(180deg, #5a6373 0%, #434a57 55%, #383e49 100%);
+  border: 2px solid;
+  border-color: #7d8899 #15181d #15181d #7d8899;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+  &:active:not(:disabled) {
+    border-color: #15181d #7d8899 #7d8899 #15181d;
+    background: linear-gradient(180deg, #2e333c, #3a404b);
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: not-allowed;
+    color: #8b95a5;
+    filter: saturate(0.4);
+  }
+}
+
+@utility retro-btn-pressed {
+  border-color: #15181d #7d8899 #7d8899 #15181d;
+  background: linear-gradient(180deg, #23272e, #30353e);
+}
+
+/* Botón principal: el azul de la fila seleccionada */
+@utility retro-btn-primary {
+  color: #ffffff;
+  background: linear-gradient(180deg, #3d6ff0 0%, #2a5bd7 55%, #2149b3 100%);
+  border-color: #7fa0ff #10265e #10265e #7fa0ff;
+  &:active:not(:disabled) {
+    border-color: #10265e #7fa0ff #7fa0ff #10265e;
+    background: linear-gradient(180deg, #2149b3, #2a5bd7);
+  }
+}
+
+@utility lcd-text {
+  color: #3dff7a;
+  text-shadow: 0 0 6px rgb(61 255 122 / 0.45);
+}
+
+@utility lcd-screen {
+  background-color: #050a06;
+  background-image: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.35) 0 1px, transparent 1px 3px);
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes eq {
+  0%,
+  100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee 18s linear infinite;
+}
+
+@utility animate-eq {
+  animation: eq 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-eq,
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+}
+
 @layer base {
   html {
     /* Texto base de 17 px (ver DESIGN.md) */
