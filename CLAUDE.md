@@ -33,10 +33,15 @@ frontend/
   src/
     api/client.ts        # Única capa que llama a fetch
     api/info.ts, api/jobs.ts  # Tipos y funciones por endpoint
-    composables/         # useTheme, useVideoInfo (debounce + abort), useConversion (polling)
-    components/          # Piezas de la interfaz (ver DESIGN.md)
+    composables/
+      useConverter.ts    # Estado y lógica de los 3 pasos, compartidos por las dos skins (provide/inject)
+      useSkin.ts         # Skin elegida: 'clasico' (predeterminada) o 'retro'
+      useTheme, useVideoInfo (debounce + abort), useConversion (polling)
+    views/               # ClassicView y RetroView (esta última se carga solo si se elige)
+    components/          # Piezas de la skin clásica + SkinSwitch
+    components/retro/    # Piezas de la skin retro (ventana, LCD, listas)
     utils/youtube.ts     # Validación del enlace y formato de duración
-    App.vue              # Orquesta los 3 pasos
+    App.vue              # Crea el estado compartido y muestra la vista de la skin elegida
 ```
 
 ## Comandos
@@ -60,6 +65,7 @@ cd frontend; npm run build         # Type-check + build
 - **Redis y la API solo escuchan en `127.0.0.1`.** No los publiques en `0.0.0.0`: Redis no tiene contraseña, y la API confía en `X-Forwarded-For` (`FORWARDED_ALLOW_IPS="*"`) porque solo Vite puede llegar a ella. Para compartir en la red se expone únicamente Vite (`npm run dev -- --host`).
 - Endpoints que llaman a YouTube o encolan trabajo llevan `Depends(rate_limit(...))`. Usa `queue.get_redis()` (no `from app.queue import get_redis`) para que las pruebas puedan sustituirlo.
 - **Interfaz**: sigue [DESIGN.md](DESIGN.md). Textos en español, de tú, en lenguaje simple; siempre una opción marcada por defecto; cada error dice qué hacer.
+- **Dos skins, una lógica**: el comportamiento va en `useConverter.ts`; las vistas solo dibujan. Una función nueva debe funcionar en las dos skins. Íconos con Lucide, controles interactivos con Reka UI (dales `aria-label` si su contenido es decorativo).
 - Configuración nueva → agrégala a `config.py` y a `backend/.env.example`.
 - El worker no recarga el código solo: tras cambiar `tasks.py` o `services/`, `docker compose restart worker`.
 - Antes de dar algo por terminado: `pytest` en verde y `npm run build` sin errores de tipos.
