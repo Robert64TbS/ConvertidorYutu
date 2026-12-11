@@ -60,6 +60,8 @@ Automático según el sistema, con un botón sol/luna en la cabecera. La elecci�
 - Formatos: **Solo audio (MP3)** / **Video (MP4)**.
 - Calidades de audio: Normal (128 kbps) · **Alta (192 kbps, por defecto)** · Máxima (320 kbps).
 - Calidades de video: Ligera (360p) · Normal (480p) · **Alta (720p, por defecto)** · Máxima (1080p). Solo se muestran las que el video tiene.
+- Parte del video: **Todo el video (por defecto)** · Solo una parte, con campos **Desde** y **Hasta** en minutos:segundos (se acepta `1:30`, `1.30` o `90`). Si el video supera el máximo, ya viene marcada "Solo una parte" con el máximo permitido.
+- Con "Solo una parte" aparece el **reproductor**: el video (en la clásica, en lugar de la miniatura; en la retro, debajo de la lista), una barra con dos agarraderas (inicio y final) y cuatro botones secundarios: **Reproducir/Pausar**, **Escuchar mi parte**, **Empezar aquí** y **Terminar aquí**. El único botón con acento sigue siendo Convertir. Si el video no se puede ver fuera de YouTube, se muestra un aviso que dice que se usen los campos Desde y Hasta.
 
 ## Skins
 

@@ -6,13 +6,21 @@ from app.config import get_settings
 from app.services.downloader import GENERIC_ERROR, DownloadError, download
 
 
-def convert(url: str, fmt: str, quality: str | None = None) -> dict:
+def convert(
+    url: str,
+    fmt: str,
+    quality: str | None = None,
+    start: int | None = None,
+    end: int | None = None,
+) -> dict:
     job = get_current_job()
     settings = get_settings()
     output_dir = settings.downloads_dir / job.id
 
-    # MP4 suele bajar video y audio por separado: cada parte es la mitad del progreso
-    expected_parts = 2 if fmt == "mp4" else 1
+    # MP4 suele bajar video y audio por separado: cada parte es la mitad del progreso.
+    # Con recorte, FFmpeg baja las dos partes juntas en una sola descarga.
+    clipped = start is not None or end is not None
+    expected_parts = 2 if fmt == "mp4" and not clipped else 1
     state = {"parts_done": 0}
 
     def update(stage: str, progress: float | None = None) -> None:
@@ -48,6 +56,8 @@ def convert(url: str, fmt: str, quality: str | None = None) -> dict:
             progress_hook=on_progress,
             postprocessor_hook=on_postprocess,
             max_duration=settings.max_duration_seconds,
+            start=start,
+            end=end,
         )
     except DownloadError as exc:
         job.meta["error"] = str(exc)
