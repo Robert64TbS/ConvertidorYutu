@@ -1,5 +1,5 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { createJob, getJob, type Job, type OutputFormat } from '../api/jobs'
+import { createJob, getJob, type Job, type JobRequest } from '../api/jobs'
 
 const POLL_MS = 1500
 
@@ -28,13 +28,13 @@ export function useConversion() {
     }
   }
 
-  async function start(url: string, format: OutputFormat, quality: string | null) {
+  async function start(payload: JobRequest) {
     stop()
     error.value = null
     job.value = null
     starting.value = true
     try {
-      const created = await createJob(url, format, quality)
+      const created = await createJob(payload)
       job.value = created
       timer = setTimeout(() => poll(created.id), POLL_MS)
     } catch (e) {
