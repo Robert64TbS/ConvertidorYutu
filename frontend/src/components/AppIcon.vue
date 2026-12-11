@@ -1,14 +1,20 @@
 <script setup lang="ts">
 // Íconos de Lucide con nombres en el idioma del proyecto. Son decorativos: siempre acompañan a un texto.
 import {
+  ArrowRightFromLine,
+  ArrowRightToLine,
   Check,
   CircleAlert,
   Clock,
   Download,
+  Headphones,
   Link,
   Moon,
   Music,
+  Pause,
+  Play,
   RotateCcw,
+  Scissors,
   Sun,
   User,
   Video,
@@ -28,6 +34,12 @@ const ICONS = {
   user: User,
   refresh: RotateCcw,
   link: Link,
+  scissors: Scissors,
+  play: Play,
+  pause: Pause,
+  'marcar-inicio': ArrowRightFromLine,
+  'marcar-final': ArrowRightToLine,
+  escuchar: Headphones,
 } as const
 
 export type IconName = keyof typeof ICONS

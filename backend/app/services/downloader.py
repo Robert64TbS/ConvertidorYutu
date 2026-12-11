@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError as YtDlpError
+from yt_dlp.utils import download_range_func
 
 from app.services.quality import (
     AUDIO_QUALITIES,
@@ -126,22 +127,79 @@ def get_video_info(url: str, max_duration: int) -> dict:
     return summarize_info(fetch_info(url), max_duration)
 
 
+Clip = tuple[float, float]
+
+
+def _clock(seconds: float) -> str:
+    """90 -> "1:30", 3725 -> "1:02:05" (para mensajes al usuario)."""
+    s = int(seconds)
+    h, m, s = s // 3600, s % 3600 // 60, s % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def resolve_clip(
+    start: int | None,
+    end: int | None,
+    duration: int,
+    max_duration: int | None = None,
+) -> Clip | None:
+    """Valida el fragmento pedido contra el video real.
+
+    Devuelve (inicio, fin) en segundos, o None si se convierte el video completo.
+    `duration` es 0 cuando YouTube no la informa. Lanza DownloadError con mensaje amable.
+    """
+    if start is None and end is None:
+        clip, length = None, duration
+    else:
+        clip_start = start or 0
+        clip_end = float(end) if end is not None else float(duration or "inf")
+        if duration:
+            if clip_start >= duration:
+                raise DownloadError(
+                    f"El inicio ({_clock(clip_start)}) está después del final del video "
+                    f"({_clock(duration)}). Elige un inicio más temprano."
+                )
+            clip_end = min(clip_end, duration)
+        if clip_end - clip_start < 1:
+            raise DownloadError("El final del fragmento debe ir después del inicio.")
+        whole = clip_start == 0 and duration and clip_end >= duration
+        clip = None if whole else (float(clip_start), clip_end)
+        length = duration if clip_end == float("inf") else clip_end - clip_start
+
+    if max_duration and length and length > max_duration:
+        what = "El fragmento" if clip else "El video"
+        fix = "Elige un fragmento más corto." if clip else "Prueba con uno más corto o convierte solo una parte."
+        raise DownloadError(
+            f"{what} dura {int(length) // 60} min y el máximo es {max_duration // 60} min. {fix}"
+        )
+    return clip
+
+
 def build_options(
     fmt: str,
     output_dir: Path,
     quality: str | None = None,
     progress_hook: Callable[[dict], None] | None = None,
     postprocessor_hook: Callable[[dict], None] | None = None,
+    clip: Clip | None = None,
 ) -> dict:
     opts = _base_options() | {
         "outtmpl": str(output_dir / "%(id)s.%(ext)s"),
         "progress_hooks": [progress_hook] if progress_hook else [],
         "postprocessor_hooks": [postprocessor_hook] if postprocessor_hook else [],
     }
+    if clip:
+        # yt-dlp baja solo ese tramo (FFmpeg empieza a leer desde el inicio pedido)
+        opts["download_ranges"] = download_range_func(None, [clip])
+        if fmt == "mp4":
+            # Corte exacto: sin esto el video arranca en el fotograma clave anterior
+            opts["force_keyframes_at_cuts"] = True
     if fmt == "mp3":
         bitrate = quality or DEFAULT_AUDIO_QUALITY
         opts |= {
-            "format": "bestaudio/best",
+            # Al recortar se prefiere M4A: con WebM/Opus, FFmpeg no logra saltar al inicio
+            # leyendo desde la URL y el fragmento empezaría en 0:00.
+            "format": "bestaudio[ext=m4a]/bestaudio/best" if clip else "bestaudio/best",
             "writethumbnail": True,
             "postprocessors": [
                 {
@@ -181,19 +239,15 @@ def download(
     progress_hook: Callable[[dict], None] | None = None,
     postprocessor_hook: Callable[[dict], None] | None = None,
     max_duration: int | None = None,
+    start: int | None = None,
+    end: int | None = None,
 ) -> dict:
-    """Descarga y convierte. Devuelve título y ruta del archivo final."""
+    """Descarga y convierte todo el video o el tramo start-end. Devuelve título y ruta del archivo."""
     info = fetch_info(url)
-
-    duration = info.get("duration") or 0
-    if max_duration and duration > max_duration:
-        raise DownloadError(
-            f"El video dura {duration // 60} min y el máximo es {max_duration // 60} min. "
-            "Prueba con uno más corto."
-        )
+    clip = resolve_clip(start, end, int(info.get("duration") or 0), max_duration)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    opts = build_options(fmt, output_dir, quality, progress_hook, postprocessor_hook)
+    opts = build_options(fmt, output_dir, quality, progress_hook, postprocessor_hook, clip)
     try:
         with YoutubeDL(opts) as ydl:
             ydl.download([url])

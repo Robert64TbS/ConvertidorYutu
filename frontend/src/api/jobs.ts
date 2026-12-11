@@ -14,10 +14,19 @@ export interface Job {
   download_url: string | null
 }
 
-export function createJob(url: string, format: OutputFormat, quality: string | null): Promise<Job> {
+export interface JobRequest {
+  url: string
+  format: OutputFormat
+  quality: string | null
+  /** Recorte opcional, en segundos. Sin ellos se convierte el video completo. */
+  start?: number | null
+  end?: number | null
+}
+
+export function createJob(payload: JobRequest): Promise<Job> {
   return request<Job>('/jobs', {
     method: 'POST',
-    body: JSON.stringify({ url, format, quality }),
+    body: JSON.stringify(payload),
   })
 }
 

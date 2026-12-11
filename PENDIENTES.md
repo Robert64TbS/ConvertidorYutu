@@ -35,7 +35,11 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 ## Mejoras a futuro
 
 ### Funcionalidad
-- [ ] Recortar un fragmento (inicio/fin) antes de convertir
+- [x] Recortar un fragmento (inicio/fin) antes de convertir (2026-12-10): opción "Todo el video" (por defecto) / "Solo una parte" con campos Desde/Hasta en minutos:segundos, en las dos skins. yt-dlp baja solo ese tramo (`download_ranges`); el MP4 se corta exacto (`force_keyframes_at_cuts`) y el MP3 recortado pide audio M4A, porque con WebM/Opus el inicio se ignoraba. El límite de duración se aplica al fragmento, así que un video largo se puede convertir por partes (si es demasiado largo, ya viene marcada "Solo una parte"). Probado con YouTube real: MP3 de 0:05 a 0:12 → 7,00 s; MP4 → 7,00 s. 61 pruebas en verde.
+- [x] Reproductor para elegir la parte sin escribir tiempos (2026-12-10): al marcar "Solo una parte" aparece el video (IFrame API de YouTube con `youtube-nocookie.com`, cargada solo en ese momento), una barra con dos agarraderas (Slider de Reka UI, también con teclado) y los botones Reproducir/Pausar, Empezar aquí, Terminar aquí y Escuchar mi parte. Los campos Desde/Hasta se mantienen sincronizados. Si el video no permite verse fuera de YouTube, se muestra un aviso y quedan los campos. Lógica compartida en `useClipPlayer.ts`. Probado en las dos skins: parte marcada con los botones de 0:02 a 0:08 → MP3 de 6,00 s.
+- [ ] Reproductor: en videos largos, una parte corta deja las dos agarraderas casi encimadas. Se podría agregar un "zoom" de la barra alrededor de la parte elegida.
+- [ ] Recorte: si un video no tiene audio M4A, se usa WebM y el fragmento podría empezar en 0:00. Si pasa, cortar después de descargar con FFmpeg.
+- [ ] Recorte: el porcentaje de descarga puede no mostrarse con recorte (FFmpeg no siempre informa el tamaño total); la etapa sí se muestra
 - [ ] Otros formatos de audio (M4A, OPUS, WAV) y video (WEBM)
 - [ ] Descarga de playlists completas en un ZIP (con límite de videos)
 - [ ] Historial local de conversiones (localStorage)
