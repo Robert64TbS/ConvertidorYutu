@@ -81,6 +81,8 @@ def create_job(payload: JobCreate, request: Request) -> JobRead:
         url,
         payload.format.value,
         payload.quality,
+        payload.start,
+        payload.end,
         job_timeout=settings.job_timeout_seconds,
         result_ttl=ttl,
         failure_ttl=ttl,

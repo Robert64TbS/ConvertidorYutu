@@ -36,13 +36,16 @@ const maxMinutes = computed(() => Math.floor((props.info?.max_duration ?? 0) / 6
 
     <!-- Video encontrado -->
     <div v-else-if="info" class="flex flex-col gap-4">
-      <img
-        v-if="info.thumbnail"
-        :src="info.thumbnail"
-        alt=""
-        referrerpolicy="no-referrer"
-        class="aspect-video w-full rounded-xl bg-slate-200 object-cover dark:bg-slate-800"
-      />
+      <!-- La vista puede poner aquí el reproductor en lugar de la miniatura -->
+      <slot name="media">
+        <img
+          v-if="info.thumbnail"
+          :src="info.thumbnail"
+          alt=""
+          referrerpolicy="no-referrer"
+          class="aspect-video w-full rounded-xl bg-slate-200 object-cover dark:bg-slate-800"
+        />
+      </slot>
       <div class="flex flex-col gap-2">
         <h3 class="text-lg leading-snug font-semibold">{{ info.title }}</h3>
         <div class="flex flex-wrap gap-x-5 gap-y-1 text-slate-600 dark:text-slate-400">
@@ -62,7 +65,10 @@ const maxMinutes = computed(() => Math.floor((props.info?.max_duration ?? 0) / 6
         role="alert"
       >
         <AppIcon name="alert" class="mt-0.5 size-5 shrink-0" />
-        <p>Este video es muy largo. Por ahora solo convertimos videos de hasta {{ maxMinutes }} minutos.</p>
+        <p>
+          Este video es muy largo para convertirlo completo: el máximo es {{ maxMinutes }} minutos. Ya marcamos
+          <strong>Solo una parte</strong> en el paso 2 para que elijas el tramo que quieres.
+        </p>
       </div>
       <p v-else class="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
         <AppIcon name="check" class="size-5" />

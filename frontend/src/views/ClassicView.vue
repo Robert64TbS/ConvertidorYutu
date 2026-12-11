@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { OutputFormat } from '../api/jobs'
+import ClipFields from '../components/ClipFields.vue'
+import ClipPlayer from '../components/ClipPlayer.vue'
 import ConversionPanel from '../components/ConversionPanel.vue'
 import LinkField from '../components/LinkField.vue'
 import OptionGroup, { type Option } from '../components/OptionGroup.vue'
@@ -63,7 +65,12 @@ function startOver() {
         <div
           class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
         >
-          <VideoPreview :info="c.info" :loading="c.loading" :error="c.infoError" />
+          <VideoPreview :info="c.info" :loading="c.loading" :error="c.infoError">
+            <!-- Al elegir "Solo una parte", la miniatura se cambia por el reproductor -->
+            <template v-if="c.part === 'parte'" #media>
+              <ClipPlayer />
+            </template>
+          </VideoPreview>
         </div>
 
         <!-- Pasos 2 y 3 -->
@@ -96,6 +103,7 @@ function startOver() {
             <p v-if="c.hasInfo && c.format === 'mp4'" class="text-sm text-slate-600 dark:text-slate-400">
               A mayor calidad, el archivo pesa más y tarda más en descargarse.
             </p>
+            <ClipFields />
           </div>
 
           <hr class="border-slate-200 dark:border-slate-800" />

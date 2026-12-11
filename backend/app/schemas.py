@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, HttpUrl, model_validator
+from pydantic import BaseModel, Field, HttpUrl, model_validator
 
 from app.services.quality import AUDIO_QUALITIES, VIDEO_QUALITIES
 
@@ -45,10 +45,16 @@ class VideoInfo(BaseModel):
     default_video_quality: str | None = None
 
 
+MIN_CLIP_SECONDS = 1
+
+
 class JobCreate(BaseModel):
     url: HttpUrl
     format: OutputFormat
     quality: str | None = None
+    # Recorte opcional, en segundos desde el inicio del video
+    start: int | None = Field(default=None, ge=0)
+    end: int | None = Field(default=None, gt=0)
 
     @model_validator(mode="after")
     def check_quality(self) -> "JobCreate":
@@ -57,6 +63,13 @@ class JobCreate(BaseModel):
         allowed = AUDIO_QUALITIES if self.format is OutputFormat.mp3 else VIDEO_QUALITIES
         if self.quality not in allowed:
             raise ValueError(f"Calidad no válida para {self.format.value}.")
+        return self
+
+    @model_validator(mode="after")
+    def check_range(self) -> "JobCreate":
+        start = self.start or 0
+        if self.end is not None and self.end - start < MIN_CLIP_SECONDS:
+            raise ValueError("El final del fragmento debe ir después del inicio.")
         return self
 
 

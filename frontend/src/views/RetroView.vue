@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import '@fontsource/vt323'
-import { CircleAlert, Disc3, Download, Link, Music, Play, RotateCcw, Video, X } from 'lucide-vue-next'
+import { CircleAlert, Disc3, Download, Link, Music, Play, RotateCcw, Scissors, Video, X } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { fileUrl } from '../api/jobs'
 import LcdDisplay from '../components/retro/LcdDisplay.vue'
+import RetroClipPlayer from '../components/retro/RetroClipPlayer.vue'
 import RetroOptionList from '../components/retro/RetroOptionList.vue'
 import RetroStep from '../components/retro/RetroStep.vue'
 import RetroWindow from '../components/retro/RetroWindow.vue'
 import SkinSwitch from '../components/SkinSwitch.vue'
-import { FORMAT_OPTIONS, useConverterState } from '../composables/useConverter'
+import { FORMAT_OPTIONS, PART_OPTIONS, useConverterState } from '../composables/useConverter'
+import { formatDuration } from '../utils/youtube'
 
 const c = useConverterState()
 const input = ref<HTMLInputElement>()
@@ -25,6 +27,21 @@ const format = computed({
     if (v === 'mp3' || v === 'mp4') c.format = v
   },
 })
+
+const partOptions = PART_OPTIONS.map((o) => ({
+  ...o,
+  detail: undefined,
+  icon: o.value === 'todo' ? Video : Scissors,
+}))
+
+const part = computed({
+  get: () => c.part as string | null,
+  set: (v) => {
+    if (v === 'todo' || v === 'parte') c.part = v
+  },
+})
+
+const durationText = computed(() => formatDuration(c.info?.duration ?? null))
 
 const href = computed(() => (c.job ? fileUrl(c.job) : null))
 const alertText = computed(() => {
@@ -128,7 +145,10 @@ function startOver() {
           class="flex gap-3 border-2 border-[#7a5a1f] bg-[#2a200c] p-3 text-[#ffe2a8]"
         >
           <CircleAlert class="mt-0.5 size-5 shrink-0" />
-          <p>Este video es muy largo. Por ahora solo convertimos videos de hasta {{ Math.floor(c.info.max_duration / 60) }} minutos.</p>
+          <p>
+            Este video es muy largo para convertirlo completo: el máximo es {{ c.maxMinutes }} minutos. Ya marcamos
+            <strong class="text-white">Solo una parte</strong> en la lista de opciones para que elijas el tramo.
+          </p>
         </div>
 
       </RetroWindow>
@@ -161,6 +181,62 @@ function startOver() {
         <p v-if="c.hasInfo && c.format === 'mp4'" class="text-[0.95rem] text-[#c3cddb]">
           A mayor calidad, el archivo pesa más y tarda más en descargarse.
         </p>
+
+        <!-- Recorte: todo el video o solo una parte -->
+        <div class="grid gap-4 sm:grid-cols-2">
+          <RetroOptionList
+            id="parte-retro"
+            v-model="part"
+            label="¿Qué parte quieres?"
+            :options="partOptions"
+            :disabled="!c.hasInfo || c.busy"
+          />
+          <div v-if="c.hasInfo && c.part === 'parte'" class="flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="flex flex-col gap-2">
+                <span class="font-lcd text-xl tracking-wide text-[#c3cddb] uppercase">Desde</span>
+                <input
+                  v-model="c.startText"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0:00"
+                  :disabled="c.busy"
+                  :aria-invalid="!!c.clipError || undefined"
+                  aria-describedby="recorte-retro-ayuda recorte-retro-estado"
+                  class="retro-inset lcd-text h-14 w-full px-3 font-lcd text-3xl tabular-nums outline-none placeholder:text-[#2f7a49] focus-visible:ring-2 focus-visible:ring-[#ffd84a] disabled:opacity-60"
+                />
+              </label>
+              <label class="flex flex-col gap-2">
+                <span class="font-lcd text-xl tracking-wide text-[#c3cddb] uppercase">Hasta</span>
+                <input
+                  v-model="c.endText"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  :placeholder="durationText || '3:30'"
+                  :disabled="c.busy"
+                  :aria-invalid="!!c.clipError || undefined"
+                  aria-describedby="recorte-retro-ayuda recorte-retro-estado"
+                  class="retro-inset lcd-text h-14 w-full px-3 font-lcd text-3xl tabular-nums outline-none placeholder:text-[#2f7a49] focus-visible:ring-2 focus-visible:ring-[#ffd84a] disabled:opacity-60"
+                />
+              </label>
+            </div>
+            <p id="recorte-retro-ayuda" class="text-[0.95rem] text-[#c3cddb]">
+              Escribe minutos y segundos, por ejemplo <strong class="text-white">1:30</strong>.
+              <template v-if="durationText">El video dura {{ durationText }}.</template>
+              <template v-if="c.info?.too_long"> Puedes guardar hasta {{ c.maxMinutes }} minutos.</template>
+            </p>
+            <div id="recorte-retro-estado" aria-live="polite">
+              <p v-if="c.clipError" class="flex gap-2 border-2 border-[#7a2a2a] bg-[#2a0f12] p-2 text-[#ffc9c2]">
+                <CircleAlert class="mt-0.5 size-5 shrink-0" />
+                {{ c.clipError }}
+              </p>
+              <p v-else-if="c.clip" class="font-lcd text-2xl text-[#3dff7a]">Tu parte dura {{ c.clipLengthText }}</p>
+            </div>
+          </div>
+        </div>
+        <RetroClipPlayer v-if="c.hasInfo && c.part === 'parte'" />
       </RetroWindow>
 
       <!-- Controles: convertir y descargar -->
