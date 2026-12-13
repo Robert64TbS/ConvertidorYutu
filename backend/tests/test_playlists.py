@@ -5,6 +5,7 @@ import zipfile
 import pytest
 from fastapi.testclient import TestClient
 from rq.job import Job
+from yt_dlp import YoutubeDL
 
 from app import queue
 from app.config import get_settings
@@ -48,9 +49,8 @@ class FakeYDL:
     def __exit__(self, *exc):
         return False
 
-    @staticmethod
-    def sanitize_info(info, remove_private_keys=False):
-        return info
+    # El de verdad: con remove_private_keys=True borra `entries`
+    sanitize_info = staticmethod(YoutubeDL.sanitize_info)
 
     def extract_info(self, url, download=False):
         if isinstance(self.response, Exception):
@@ -143,6 +143,20 @@ def test_fetch_asks_one_more_than_the_listing_and_caches(fake_ydl):
     assert len(fake_ydl.calls) == 1
     assert fake_ydl.calls[0]["playlistend"] == 201
     assert "noplaylist" not in fake_ydl.calls[0]
+
+
+def test_playlist_keeps_its_videos(fake_ydl):
+    # Antes la lista llegaba con título y canal pero sin videos ("0 de 0 seleccionados")
+    data = get_playlist(LIST, 25, 1800, 200)
+    assert [item["id"] for item in data["items"]] == [A, B, C, D]
+    assert data["title"] == "Mis favoritas"
+    assert data["channel"] == "Mi canal"
+
+
+def test_playlist_without_videos_is_an_error(fake_ydl):
+    fake_ydl.response = {**RAW_LIST, "entries": []}
+    with pytest.raises(DownloadError, match="No pudimos leer los videos"):
+        get_playlist(LIST, 25, 1800, 200)
 
 
 def test_mixes_are_rejected(fake_ydl):
