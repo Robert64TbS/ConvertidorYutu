@@ -10,13 +10,13 @@ const emit = defineEmits<{ reset: [] }>()
 const b = computed(() => c.batch)
 const count = computed(() => c.list.selectedCount)
 const help = 'text-[0.95rem] text-[#c3cddb]'
-const big = 'retro-btn h-14 min-w-44 px-5 font-lcd text-3xl tracking-wide uppercase'
+const big = 'retro-btn h-14 w-full px-5 font-lcd text-3xl tracking-wide uppercase'
 </script>
 
 <template>
   <!-- Antes de empezar: en el celular, Convertir está en la barra fija de abajo -->
   <template v-if="!b">
-    <div class="flex flex-wrap gap-2 max-sm:hidden">
+    <div class="flex flex-col gap-2 max-sm:hidden">
       <button type="button" :class="big" class="retro-btn-primary" :disabled="!c.canConvert" @click="c.convert">
         <Play class="size-6" :fill="c.canConvert ? 'currentColor' : 'none'" />
         {{ c.jobError ? 'Reintentar' : count === 1 ? 'Convertir 1' : `Convertir ${count}` }}
