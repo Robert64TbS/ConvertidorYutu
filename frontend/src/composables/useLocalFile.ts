@@ -65,7 +65,7 @@ export function useLocalFile(file: Ref<File | null>) {
         : []
       const videoQualities = limits.video_qualities.filter((q) => heights.includes(q.id))
       const defaultVideo =
-        videoQualities.filter((q) => Number(q.id) <= Number(limits.default_video_quality)).at(-1)?.id ??
+        videoQualities.filter((q) => Number(q.id) <= Number(limits.default_video_quality)).slice(-1)[0]?.id ??
         videoQualities[0]?.id ??
         null
       info.value = {

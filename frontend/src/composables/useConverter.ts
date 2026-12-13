@@ -1,4 +1,4 @@
-import { useNow } from '@vueuse/core'
+import { useIntervalFn, useNow } from '@vueuse/core'
 import { computed, inject, nextTick, provide, reactive, ref, watch, type InjectionKey } from 'vue'
 import type { ConvertOptions, OutputFormat } from '../api/jobs'
 import { fileUrl } from '../api/jobs'
@@ -421,7 +421,7 @@ function createConverter() {
 
   // --- Historial (solo en este navegador) ---------------------------------
   const historyList = ref<HistoryEntry[]>(readHistory(localStorage))
-  const now = useNow({ interval: 30_000 })
+  const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 30_000) })
 
   watch(
     () => conversion.job.value,
