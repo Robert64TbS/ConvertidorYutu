@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightFromLine, ArrowRightToLine, CircleAlert, Headphones, Pause, Play } from 'lucide-vue-next'
+import { ArrowRightFromLine, ArrowRightToLine, CircleAlert, Headphones, Pause, Play, ZoomIn, ZoomOut } from 'lucide-vue-next'
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui'
 import { ref } from 'vue'
 import { useClipPlayer } from '../../composables/useClipPlayer'
@@ -55,8 +55,8 @@ const btn = 'retro-btn h-14 px-3 font-lcd text-2xl tracking-wide uppercase'
       <div class="retro-inset flex flex-col gap-1 px-4 py-2">
         <SliderRoot
           v-model="p.range.value"
-          :min="0"
-          :max="p.duration.value || 1"
+          :min="p.sliderMin.value"
+          :max="p.sliderMax.value"
           :step="1"
           :min-steps-between-thumbs="1"
           :disabled="c.busy"
@@ -69,7 +69,10 @@ const btn = 'retro-btn h-14 px-3 font-lcd text-2xl tracking-wide uppercase'
           <span
             v-if="p.duration.value"
             class="pointer-events-none absolute top-1/2 h-6 w-0.5 -translate-y-1/2 bg-[#ffd84a]"
-            :style="{ left: `${(p.currentTime.value / p.duration.value) * 100}%` }"
+            v-show="p.currentTime.value >= p.sliderMin.value && p.currentTime.value <= p.sliderMax.value"
+            :style="{
+              left: `${((p.currentTime.value - p.sliderMin.value) / Math.max(1, p.sliderMax.value - p.sliderMin.value)) * 100}%`,
+            }"
             aria-hidden="true"
           />
           <SliderThumb
@@ -84,6 +87,20 @@ const btn = 'retro-btn h-14 px-3 font-lcd text-2xl tracking-wide uppercase'
           <span class="lcd-text">{{ formatClock(p.range.value[0] ?? 0) }}</span>
           <span class="text-[#ffd84a]">▶ {{ p.currentText.value }}</span>
           <span class="lcd-text">{{ formatClock(p.range.value[1] ?? 0) }}</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[0.95rem] text-[#c3cddb] max-sm:hidden">Flechas: 1 segundo · Shift + flechas: 10 segundos</p>
+          <button
+            v-if="p.canZoom.value"
+            type="button"
+            class="retro-btn h-12 px-3 font-lcd text-xl tracking-wide uppercase"
+            :class="{ 'retro-btn-pressed': p.zoomed.value }"
+            :aria-pressed="p.zoomed.value"
+            @click="p.toggleZoom"
+          >
+            <component :is="p.zoomed.value ? ZoomOut : ZoomIn" class="size-5" />
+            {{ p.zoomed.value ? 'Ver todo' : 'Acercar' }}
+          </button>
         </div>
       </div>
 

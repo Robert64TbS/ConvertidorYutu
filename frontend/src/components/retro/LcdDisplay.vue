@@ -1,43 +1,42 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useConverterState } from '../../composables/useConverter'
+import { FORMAT_SHORT, useConverterState } from '../../composables/useConverter'
 import { formatDuration } from '../../utils/youtube'
 
 const c = useConverterState()
-
-const percent = computed(() => Math.round(Math.min(100, Math.max(0, c.job?.progress ?? 0))))
 
 /** Texto principal de la pantalla (se desplaza si es largo). */
 const message = computed(() => {
   if (c.job?.status === 'finished') return '¡Tu archivo está listo! Toca DESCARGAR'
   if (c.job?.status === 'failed') return c.job.error ?? 'La conversión falló'
-  if (c.busy) {
-    if (c.job?.stage === 'converting') return 'Convirtiendo el archivo… no cierres la página'
-    if (c.job?.stage === 'downloading') return `Descargando el video… ${percent.value}%`
-    return 'Preparando…'
-  }
+  if (c.connectionLost) return c.jobError ?? 'Se perdió la conexión'
+  if (c.busy) return c.percentKnown ? `${c.stageText} ${c.percent}%` : c.stageText
   if (c.jobError) return c.jobError
   if (c.loading) return 'Buscando tu video…'
   if (c.infoError) return c.infoError
   if (c.info) return c.info.channel ? `${c.info.title} — ${c.info.channel}` : c.info.title
-  return 'Pega el enlace de un video para empezar'
+  return c.source === 'archivo' ? 'Elige un archivo para empezar' : 'Pega el enlace de un video para empezar'
 })
 
 const isError = computed(
-  () => !!(c.infoError || c.jobError || c.job?.status === 'failed') && !c.loading && !c.busy,
+  () => !!(c.infoError || c.jobError || c.job?.status === 'failed') && !c.loading && (!c.busy || c.connectionLost),
 )
 
 const digits = computed(() => {
-  if (c.busy && c.job?.stage === 'downloading') return `${String(percent.value).padStart(3, ' ')}%`
+  if (c.busy && c.percentKnown) return `${String(c.percent).padStart(3, ' ')}%`
+  if (c.busy) return '- - -'
+
   return c.info?.duration ? formatDuration(c.info.duration) : '--:--'
 })
 
 const selectedQuality = computed(() => c.qualityOptions.find((q) => q.value === c.quality)?.detail ?? '')
 const scroll = computed(() => message.value.length > 30)
 const showBar = computed(() => c.busy || c.job?.status === 'finished')
-const barWidth = computed(() =>
-  c.job?.status === 'finished' || c.job?.stage === 'converting' ? 100 : percent.value,
-)
+const barWidth = computed(() => (c.job?.status === 'finished' ? 100 : c.percent))
+/** Sin porcentaje: los segmentos se encienden en ola */
+const indeterminate = computed(() => c.busy && !c.percentKnown)
+/** Arriba a la derecha: UPLOAD mientras se sube un archivo propio */
+const badge = computed(() => (c.uploading ? 'UPLOAD' : (FORMAT_SHORT[c.format] ?? c.format.toUpperCase())))
 </script>
 
 <template>
@@ -50,7 +49,7 @@ const barWidth = computed(() =>
         {{ digits }}
       </span>
       <div class="flex flex-col items-end gap-1 text-xl leading-none">
-        <span :class="c.hasInfo ? 'lcd-text' : 'text-[#1d5a30]'">{{ c.format.toUpperCase() }}</span>
+        <span :class="c.hasInfo || c.busy ? 'lcd-text' : 'text-[#1d5a30]'">{{ badge }}</span>
         <span :class="selectedQuality ? 'lcd-text' : 'text-[#1d5a30]'">{{ selectedQuality || '--- kbps' }}</span>
         <!-- Ecualizador: se mueve mientras se convierte -->
         <span class="mt-1 flex h-5 items-end gap-0.5">
@@ -75,7 +74,8 @@ const barWidth = computed(() =>
     </div>
 
     <!-- Barra de progreso en segmentos -->
-    <div class="flex h-3 gap-[2px]" aria-hidden="true">
+    <div v-if="indeterminate" class="progress-indeterminate-lcd h-3" aria-hidden="true" />
+    <div v-else class="flex h-3 gap-[2px]" aria-hidden="true">
       <span
         v-for="i in 30"
         :key="i"
