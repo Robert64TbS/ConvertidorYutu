@@ -2,7 +2,10 @@
 import { useConverterState } from '../composables/useConverter'
 import AppIcon from './AppIcon.vue'
 
-/** El enlace es de un video que está en una lista: se ofrece ver la lista, sin abrirla sola. */
+/**
+ * El enlace es de un video que está en una lista: se ofrece ver la lista, sin abrirla sola.
+ * Si la lista es un Mix de YouTube, solo se avisa que se convierte el video.
+ */
 const c = useConverterState()
 </script>
 
@@ -22,4 +25,12 @@ const c = useConverterState()
       Ver la lista
     </button>
   </div>
+  <p
+    v-else-if="c.list.mixNotice"
+    class="flex gap-3 rounded-xl bg-slate-100 p-4 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+    role="status"
+  >
+    <AppIcon name="lista" class="mt-0.5 size-5 shrink-0" />
+    {{ c.list.mixNotice }}
+  </p>
 </template>
