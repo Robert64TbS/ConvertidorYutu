@@ -17,8 +17,12 @@ export interface Playlist {
   channel: string | null
   /** Videos que tiene la lista en YouTube (puede ser más que los que se muestran) */
   total: number
+  /** La lista tiene más videos de los que se muestran (max_listed) */
   truncated: boolean
+  /** Cuántos se pueden marcar y convertir de una vez */
   max_items: number
+  /** Cuántos se muestran como máximo */
+  max_listed: number
   max_duration: number
   items: PlaylistItem[]
 }

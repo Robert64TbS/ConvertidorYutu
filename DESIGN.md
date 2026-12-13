@@ -82,7 +82,8 @@ Automático según el sistema, con un botón sol/luna en la cabecera. La elecci�
 
 ## Listas de reproducción
 
-- Un enlace de lista (`playlist?list=…`) muestra la lista en lugar de la vista previa: título, canal, cuántos videos están marcados, **Seleccionar todos / Quitar todos** y una fila por video (casilla, número, miniatura, título y duración). Todo lo que se puede convertir viene marcado.
+- Un enlace de lista (`playlist?list=…`) muestra la lista en lugar de la vista previa: título, canal, el contador **12 de 25 seleccionados**, **Seleccionar todos / Quitar todos** y una fila por video (casilla, número, miniatura, título y duración). Todo lo que se puede convertir viene marcado, hasta el tope por lista.
+- Se muestran todos los videos de la lista (hasta `MAX_PLAYLIST_LISTING`, 200), pero se convierten como máximo `MAX_PLAYLIST_ITEMS` (25) a la vez. Si la lista tiene más, vienen marcados los primeros 25, un aviso lo explica y el botón dice **Seleccionar los primeros 25**. Con el tope lleno, marcar otro no hace nada y avisa "Ya marcaste 25… Quita uno para marcar otro"; los que quedan sin marcar se ven en gris suave.
 - Los videos privados, borrados o más largos que el máximo se ven apagados, sin casilla y con el motivo ("No disponible", "Dura más de 30 min").
 - Un enlace de **un video que está en una lista** convierte ese video y ofrece, en un aviso como el del `?t=`, **Ver la lista**. Desde la lista se puede volver con **Solo el video del enlace**. Los Mix automáticos de YouTube no se ofrecen.
 - Formato y calidad se eligen una vez para todos; el recorte, el nombre de la canción y "Solo la canción" no aparecen. El botón dice cuántos: **Convertir 8 videos**.

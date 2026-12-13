@@ -48,8 +48,8 @@ const c = useConverterState()
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="font-medium" aria-live="polite">
-          {{ c.list.selectedCount }} de {{ c.list.selectableCount }} marcados
+        <p class="font-medium tabular-nums" aria-live="polite">
+          {{ c.list.countText }}
         </p>
         <button
           type="button"
@@ -57,9 +57,25 @@ const c = useConverterState()
           :disabled="c.busy || !c.list.selectableCount"
           @click="c.list.toggleAll"
         >
-          {{ c.list.allSelected ? 'Quitar todos' : 'Seleccionar todos' }}
+          {{ c.list.selectAllText }}
         </button>
       </div>
+
+      <p
+        v-if="c.list.limitText"
+        class="flex gap-2 rounded-xl bg-indigo-50 p-3 text-sm text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200"
+      >
+        <AppIcon name="lista" class="mt-0.5 size-4 shrink-0" />
+        {{ c.list.limitText }}
+      </p>
+      <p
+        v-if="c.list.limitNotice"
+        class="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+        role="status"
+      >
+        <AppIcon name="alert" class="mt-0.5 size-4 shrink-0" />
+        {{ c.list.limitNotice }}
+      </p>
 
       <ul class="flex max-h-[28rem] flex-col gap-1 overflow-y-auto" aria-label="Videos de la lista">
         <li v-for="item in c.list.items" :key="item.id">
@@ -70,7 +86,9 @@ const c = useConverterState()
                 ? 'cursor-not-allowed border-transparent opacity-60'
                 : item.selected
                   ? 'cursor-pointer border-indigo-600 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950/60'
-                  : 'cursor-pointer border-transparent hover:bg-slate-100 dark:hover:bg-slate-800',
+                  : item.locked
+                    ? 'cursor-pointer border-transparent text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                    : 'cursor-pointer border-transparent hover:bg-slate-100 dark:hover:bg-slate-800',
             ]"
           >
             <input

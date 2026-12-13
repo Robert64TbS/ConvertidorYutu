@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Job } from '../../api/jobs'
 import type { Batch, PlaylistItem } from '../../api/playlists'
-import { itemPercent, itemState, selectableIds, summarizeBatch, toggleId, unavailableReason } from '../playlist'
+import {
+  firstIds,
+  itemPercent,
+  itemState,
+  selectAllLabel,
+  selectableIds,
+  selectionCountText,
+  summarizeBatch,
+  toggleId,
+  unavailableReason,
+} from '../playlist'
 
 const item = (id: string, extra: Partial<PlaylistItem> = {}): PlaylistItem => ({
   id,
@@ -44,6 +54,40 @@ describe('selección de la lista', () => {
     expect(unavailableReason(items[0]!, 30)).toBeNull()
     expect(unavailableReason(items[1]!, 30)).toBe('No disponible')
     expect(unavailableReason(items[2]!, 30)).toBe('Dura más de 30 min')
+  })
+})
+
+describe('tope de videos por lista', () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `v${i}`)
+
+  it('marca de entrada solo los primeros que caben', () => {
+    expect(firstIds(ids, 25)).toHaveLength(25)
+    expect(firstIds(ids, 25)[24]).toBe('v24')
+    expect(firstIds(['a', 'b'], 25)).toEqual(['a', 'b'])
+  })
+
+  it('no deja marcar uno más del tope, pero sí quitar y cambiar', () => {
+    const full = firstIds(ids, 25)
+    expect(toggleId(full, 'v29', ids, 25)).toBe(full)
+    const fewer = toggleId(full, 'v0', ids, 25)
+    expect(fewer).toHaveLength(24)
+    const swapped = toggleId(fewer, 'v29', ids, 25)
+    expect(swapped).toHaveLength(25)
+    expect(swapped).toContain('v29')
+    expect(swapped).not.toContain('v0')
+  })
+
+  it('cuenta contra el tope o contra los que hay', () => {
+    expect(selectionCountText(12, 30, 25)).toBe('12 de 25 seleccionados')
+    expect(selectionCountText(3, 8, 25)).toBe('3 de 8 seleccionados')
+  })
+
+  it('el botón dice cuántos marca cuando la lista pasa del tope', () => {
+    expect(selectAllLabel(0, 30, 25)).toBe('Seleccionar los primeros 25')
+    expect(selectAllLabel(25, 30, 25)).toBe('Quitar todos')
+    expect(selectAllLabel(3, 8, 25)).toBe('Seleccionar todos')
+    expect(selectAllLabel(8, 8, 25)).toBe('Quitar todos')
+    expect(selectAllLabel(0, 0, 25)).toBe('Seleccionar todos')
   })
 })
 

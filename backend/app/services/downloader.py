@@ -271,14 +271,14 @@ def playlist_url(list_id: str) -> str:
     return f"https://www.youtube.com/playlist?list={list_id}"
 
 
-def fetch_playlist(list_id: str, max_items: int) -> dict:
-    """Lista cruda de yt-dlp (solo títulos, sin entrar a cada video). Se piden max_items + 1
+def fetch_playlist(list_id: str, max_listed: int) -> dict:
+    """Lista cruda de yt-dlp (solo títulos, sin entrar a cada video). Se piden max_listed + 1
     entradas para saber si la lista sigue."""
-    key = f"playlist:{list_id}:{max_items}"
+    key = f"playlist:{list_id}:{max_listed}"
     if cached := _redis_get(key):
         return cached
 
-    opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "playlistend": max_items + 1}
+    opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "playlistend": max_listed + 1}
     try:
         with YoutubeDL(opts) as ydl:
             info = ydl.extract_info(playlist_url(list_id), download=False)
@@ -292,11 +292,13 @@ def fetch_playlist(list_id: str, max_items: int) -> dict:
     return info
 
 
-def summarize_playlist(info: dict, max_items: int, max_duration: int) -> dict:
-    """Lo que la interfaz necesita para mostrar la lista con casillas."""
+def summarize_playlist(info: dict, max_items: int, max_duration: int, max_listed: int | None = None) -> dict:
+    """Lo que la interfaz necesita para mostrar la lista con casillas. Se muestran hasta
+    max_listed videos; max_items es cuántos se pueden marcar y convertir de una vez."""
+    max_listed = max(max_listed or max_items, max_items)
     entries = [e for e in info.get("entries") or [] if isinstance(e, dict)]
     items = []
-    for entry in entries[:max_items]:
+    for entry in entries[:max_listed]:
         vid = entry.get("id")
         if not isinstance(vid, str) or not _ID_RE.match(vid):
             continue
@@ -327,17 +329,19 @@ def summarize_playlist(info: dict, max_items: int, max_duration: int) -> dict:
         "title": info.get("title") or "Lista de reproducción",
         "channel": info.get("channel") or info.get("uploader"),
         "total": total,
-        "truncated": total > max_items,
+        "truncated": total > max_listed,
         "max_items": max_items,
+        "max_listed": max_listed,
         "max_duration": max_duration,
         "items": items,
     }
 
 
-def get_playlist(list_id: str, max_items: int, max_duration: int) -> dict:
+def get_playlist(list_id: str, max_items: int, max_duration: int, max_listed: int | None = None) -> dict:
     if is_mix(list_id):
         raise DownloadError(MIX_LIST)
-    return summarize_playlist(fetch_playlist(list_id, max_items), max_items, max_duration)
+    max_listed = max(max_listed or max_items, max_items)
+    return summarize_playlist(fetch_playlist(list_id, max_listed), max_items, max_duration, max_listed)
 
 
 def resolve_clip(

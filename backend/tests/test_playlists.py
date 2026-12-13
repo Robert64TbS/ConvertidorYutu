@@ -114,16 +114,34 @@ def test_summarize_cuts_long_lists():
     assert data["truncated"]
 
 
+def test_summarize_lists_more_than_can_be_converted():
+    # Una lista de 30 con tope de 25 por lote: se muestran las 30 para poder elegir
+    entries = [{"id": f"{i:011d}", "title": f"Video {i}"} for i in range(30)]
+    raw = {"_type": "playlist", "entries": entries, "playlist_count": 30}
+    data = summarize_playlist(raw, max_items=25, max_duration=1800, max_listed=200)
+    assert len(data["items"]) == 30
+    assert not data["truncated"]
+    assert data["max_items"] == 25
+    assert data["max_listed"] == 200
+
+
+def test_summarize_listing_never_below_selection_limit():
+    entries = [{"id": f"{i:011d}", "title": f"Video {i}"} for i in range(10)]
+    data = summarize_playlist({"entries": entries}, max_items=8, max_duration=1800, max_listed=5)
+    assert len(data["items"]) == 8
+    assert data["max_listed"] == 8
+
+
 def test_summarize_skips_entries_without_a_valid_id():
     data = summarize_playlist({"entries": [{"id": "corto", "title": "x"}, None, {"id": A, "title": "ok"}]}, 25, 1800)
     assert [item["id"] for item in data["items"]] == [A]
 
 
-def test_fetch_asks_one_more_than_the_limit_and_caches(fake_ydl):
-    get_playlist(LIST, 25, 1800)
-    get_playlist(LIST, 25, 1800)
+def test_fetch_asks_one_more_than_the_listing_and_caches(fake_ydl):
+    get_playlist(LIST, 25, 1800, 200)
+    get_playlist(LIST, 25, 1800, 200)
     assert len(fake_ydl.calls) == 1
-    assert fake_ydl.calls[0]["playlistend"] == 26
+    assert fake_ydl.calls[0]["playlistend"] == 201
     assert "noplaylist" not in fake_ydl.calls[0]
 
 
@@ -138,6 +156,7 @@ def test_playlist_endpoint(fake_ydl):
     assert response.status_code == 200
     body = response.json()
     assert body["max_items"] == get_settings().max_playlist_items
+    assert body["max_listed"] == get_settings().max_playlist_listing
     assert [item["id"] for item in body["items"]] == [A, B, C, D]
 
 
@@ -214,6 +233,14 @@ def test_batch_rejects_bad_ids_and_too_many(fake_ydl, settings, monkeypatch):
     response = _create()
     assert response.status_code == 422
     assert "hasta 1 videos" in response.json()["detail"]
+
+
+def test_batch_accepts_videos_past_the_selection_limit(fake_ydl, settings, monkeypatch):
+    # Con tope de 1 por lote se puede elegir el cuarto video, no solo el primero
+    monkeypatch.setattr(settings, "max_playlist_items", 1)
+    response = _create(video_ids=[D])
+    assert response.status_code == 202
+    assert [item["video_id"] for item in response.json()["items"]] == [D]
 
 
 def test_batch_ignores_single_video_extras(fake_ydl):

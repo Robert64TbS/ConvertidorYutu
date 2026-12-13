@@ -184,10 +184,13 @@ class PlaylistInfo(BaseModel):
     id: str
     title: str
     channel: str | None = None
-    # Videos que tiene la lista en YouTube; si pasa de max_items, truncated=True
+    # Videos que tiene la lista en YouTube; si pasa de max_listed, truncated=True
     total: int
     truncated: bool = False
+    # Cuántos se pueden marcar y convertir de una vez
     max_items: int
+    # Cuántos se muestran como máximo
+    max_listed: int
     max_duration: int
     items: list[PlaylistItem]
 
