@@ -22,11 +22,18 @@ backend/
     schemas.py           # Modelos Pydantic de entrada/salida
     queue.py             # Conexión Redis y cola RQ
     api/info.py          # GET /info?url= (vista previa: título, canal, duración, calidades)
-    api/jobs.py          # POST /jobs, GET /jobs/{id}, GET /jobs/{id}/file
+    api/jobs.py          # POST /jobs, GET /jobs/{id}, GET /jobs/{id}/file (reutiliza archivos recientes)
+    api/uploads.py       # POST /uploads (archivo propio, multipart)
+    api/limits.py        # GET /limits (máximos para la interfaz)
+    logs.py              # Logs en JSON
     services/downloader.py  # Todo lo que toca yt-dlp vive aquí (incluye errores amables)
     services/quality.py  # Calidades disponibles y sus nombres en lenguaje simple
-    services/limits.py   # Límites por IP en Redis (peticiones por ventana y trabajos en curso)
-    worker/tasks.py      # Tarea `convert`: progreso por etapas en job.meta
+    services/limits.py   # Límites por IP en Redis (ventana deslizante; IPv6 agrupada por /64)
+    services/media.py    # FFmpeg para archivos subidos (argumentos en lista)
+    services/sponsorblock.py  # ¿El video tiene marcas de partes sin música?
+    services/filecache.py     # Mismo video y opciones → mismo archivo
+    services/clips.py    # Validación del tramo y sufijo del nombre
+    worker/tasks.py      # Tareas `convert` y `convert_file`: progreso por etapas en job.meta
     worker/cleanup.py    # Borrado de archivos vencidos
   tests/                 # yt-dlp y Redis se simulan (fakeredis): las pruebas no salen a internet
 frontend/
@@ -36,11 +43,13 @@ frontend/
     composables/
       useConverter.ts    # Estado y lógica de los 3 pasos, compartidos por las dos skins (provide/inject)
       useSkin.ts         # Skin elegida: 'clasico' (predeterminada) o 'retro'
-      useTheme, useVideoInfo (debounce + abort), useConversion (polling)
+      useTheme, useVideoInfo (debounce + abort), useConversion (polling con reintentos, retomar)
+      useClipPlayer.ts   # Reproductor del recorte (YouTube o <video> local) y zoom
+      useLocalFile.ts    # Vista previa de un archivo propio
     views/               # ClassicView y RetroView (esta última se carga solo si se elige)
     components/          # Piezas de la skin clásica + SkinSwitch
     components/retro/    # Piezas de la skin retro (ventana, LCD, listas)
-    utils/youtube.ts     # Validación del enlace y formato de duración
+    utils/               # Funciones puras con pruebas en __tests__ (Vitest)
     App.vue              # Crea el estado compartido y muestra la vista de la skin elegida
 ```
 
@@ -50,6 +59,7 @@ frontend/
 docker compose up --build          # API (8000), worker y Redis
 docker compose run --rm api pytest # Pruebas del backend
 cd frontend; npm install; npm run dev   # Frontend en 5173
+cd frontend; npm test             # Pruebas del frontend (Vitest)
 cd frontend; npm run build         # Type-check + build
 ```
 
@@ -62,13 +72,14 @@ cd frontend; npm run build         # Type-check + build
 - Cada trabajo escribe solo en `downloads/<job_id>/`. Al servir un archivo, comprueba que esté dentro de `DOWNLOADS_DIR`.
 - Los mensajes de error que ve el usuario se guardan en `job.meta["error"]`, en español y sin detalles internos.
 - El frontend llama a la API vía `/api/*` (proxy de Vite). No hardcodees `localhost:8000` en componentes.
-- **Redis y la API solo escuchan en `127.0.0.1`.** No los publiques en `0.0.0.0`: Redis no tiene contraseña, y la API confía en `X-Forwarded-For` (`FORWARDED_ALLOW_IPS="*"`) porque solo Vite puede llegar a ella. Para compartir en la red se expone únicamente Vite (`npm run dev -- --host`).
+- **Redis y la API solo escuchan en `127.0.0.1`.** No los publiques en `0.0.0.0`: Redis no tiene contraseña salvo que definas `REDIS_PASSWORD`, y la API confía en `X-Forwarded-For` (`FORWARDED_ALLOW_IPS="*"`) porque solo Vite puede llegar a ella. Para compartir en la red se expone únicamente Vite (`npm run dev -- --host`).
 - Endpoints que llaman a YouTube o encolan trabajo llevan `Depends(rate_limit(...))`. Usa `queue.get_redis()` (no `from app.queue import get_redis`) para que las pruebas puedan sustituirlo.
 - **Interfaz**: sigue [DESIGN.md](DESIGN.md). Textos en español, de tú, en lenguaje simple; siempre una opción marcada por defecto; cada error dice qué hacer.
 - **Dos skins, una lógica**: el comportamiento va en `useConverter.ts`; las vistas solo dibujan. Una función nueva debe funcionar en las dos skins. Íconos con Lucide, controles interactivos con Reka UI (dales `aria-label` si su contenido es decorativo).
 - Configuración nueva → agrégala a `config.py` y a `backend/.env.example`.
 - El worker no recarga el código solo: tras cambiar `tasks.py` o `services/`, `docker compose restart worker`.
-- Antes de dar algo por terminado: `pytest` en verde y `npm run build` sin errores de tipos.
+- Archivos subidos: se guardan con un nombre elegido por nosotros (`original.<ext>`), nunca con el del usuario, y solo con extensiones permitidas.
+- Antes de dar algo por terminado: `pytest` y `npm test` en verde y `npm run build` sin errores de tipos.
 
 ## Notas sobre YouTube
 

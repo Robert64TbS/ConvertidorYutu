@@ -1,6 +1,6 @@
 # Convertidor YouTube
 
-Convierte un enlace de YouTube a MP3 (audio) o MP4 (video).
+Convierte un enlace de YouTube, o un archivo propio, a MP3, M4A (audio) o MP4 (video).
 
 | Capa | Tecnología |
 |---|---|
@@ -30,17 +30,27 @@ npm run dev
 
 Abre http://localhost:5173.
 
-## Pruebas del backend
+## Pruebas
 
 ```powershell
-docker compose run --rm api pytest
+docker compose run --rm api pytest   # backend
+cd frontend; npm test                # frontend (Vitest)
 ```
+
+## Configuración opcional
+
+- `REDIS_PASSWORD`: contraseña de Redis (Docker Compose la pasa a Redis y a `REDIS_URL`).
+- `FORWARDED_ALLOW_IPS`: desde qué IPs se confía en `X-Forwarded-For` (por defecto `*`, solo para local).
+- En `backend/.env`: `MAX_FILESIZE_MB`, `MAX_UPLOAD_MB`, `INFO_CACHE_SECONDS`, `NETWORK_RETRY_SECONDS`, `SPONSORBLOCK_API`. Ver `backend/.env.example`.
+- `GET /health` responde `degraded` si no hay ningún worker y 503 si Redis no responde.
 
 ## Flujo
 
 1. `POST /jobs` con `{ url, format }` → crea un trabajo en la cola y responde `202`.
 2. `GET /jobs/{id}` → estado (`queued`, `started`, `finished`, `failed`) y progreso.
-3. `GET /jobs/{id}/file` → descarga el archivo cuando está listo.
+3. `GET /jobs/{id}/file` → descarga el archivo cuando está listo (acepta descargas por partes, para escucharlo antes).
+
+Además: `GET /info?url=` (vista previa con capítulos, licencia y si tiene marcas de partes sin música), `POST /uploads` (archivo propio, multipart) y `GET /limits` (máximos que muestra la interfaz).
 
 ## Aviso
 
