@@ -1,13 +1,24 @@
-# Convertidor YouTube
+# InsConverter
+
+![Vue 3](https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.12-009688?logo=fastapi&logoColor=white)
+![Redis + RQ](https://img.shields.io/badge/Redis-RQ-dc382d?logo=redis&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white)
+![Pruebas](https://img.shields.io/badge/pruebas-pytest_%2B_Vitest-6e9f18)
 
 Convierte un enlace de YouTube, o un archivo propio, a MP3, M4A o MP4. Es una herramienta personal: cada quien la corre en su propia PC con Docker y no depende de ningún servidor externo.
 
-<!-- Capturas: guarda los archivos con estos nombres en docs/capturas/ -->
+<!--
+Capturas: se muestran cuando existan estos archivos en docs/capturas/ (ver docs/capturas/LEEME.md).
+Para activarlas, quita este comentario.
+
 | Skin clásica | Skin retro |
 |---|---|
 | ![Skin clásica](docs/capturas/clasica.png) | ![Skin retro](docs/capturas/retro.png) |
 
-![La app convirtiendo una lista](docs/capturas/demo.gif)
+![InsConverter convirtiendo una lista](docs/capturas/demo.gif)
+-->
 
 ## Qué hace
 
@@ -31,6 +42,19 @@ Convierte un enlace de YouTube, o un archivo propio, a MP3, M4A o MP4. Es una he
 | Cola de trabajos | RQ + Redis (una cola para videos sueltos y otra para listas) |
 | Pruebas | pytest + fakeredis, Vitest |
 | Entorno | Docker Compose |
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  UI["Vue 3<br/>(dos skins)"] -->|"/info, /jobs, /playlist"| API[FastAPI]
+  API -->|encola| Q[("Redis + RQ<br/>colas conversions y lotes")]
+  Q --> W["Worker<br/>yt-dlp + FFmpeg"]
+  W -->|"archivo listo"| D[("downloads/")]
+  UI -->|"consulta el avance<br/>y descarga"| API
+```
+
+La API nunca convierte: solo valida, encola y entrega. El worker baja con yt-dlp, convierte con FFmpeg y deja cada archivo en su propia carpeta, que el servicio `cleaner` borra cuando vence.
 
 ## Inicio rápido
 
@@ -66,6 +90,7 @@ Abre http://localhost:5173.
 ```powershell
 docker compose run --rm api pytest   # backend
 cd frontend; npm test                # frontend (Vitest)
+cd frontend; npm run build           # revisa los tipos y arma la versión final
 ```
 
 ## Configuración opcional
