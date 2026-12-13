@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatClock,
   formatDuration,
+  isMixList,
   normalizeYoutubeUrl,
   parseStartParam,
   parseTime,
@@ -103,6 +104,15 @@ describe('splitTitle', () => {
 
   it('sin guion usa el canal, sin " - Topic"', () => {
     expect(splitTitle('Canción [Lyrics]', 'Artista - Topic')).toEqual({ title: 'Canción', artist: 'Artista' })
+  })
+})
+
+describe('isMixList', () => {
+  it('reconoce los Mix de YouTube y nada más', () => {
+    const mix = playlistIdFrom('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1')
+    expect(isMixList(mix)).toBe(true)
+    expect(isMixList('PLabcdefghij123')).toBe(false)
+    expect(isMixList(null)).toBe(false)
   })
 })
 

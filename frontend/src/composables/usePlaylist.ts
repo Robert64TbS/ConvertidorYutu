@@ -10,7 +10,7 @@ import {
   toggleId,
   unavailableReason,
 } from '../utils/playlist'
-import { formatDuration, playlistIdFrom, videoIdFrom } from '../utils/youtube'
+import { formatDuration, isMixList, MIX_NOTICE, playlistIdFrom, videoIdFrom } from '../utils/youtube'
 
 const DEBOUNCE_MS = 450
 
@@ -25,11 +25,13 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
   const listId = computed(() => playlistIdFrom(text.value))
   const hasVideo = computed(() => videoIdFrom(text.value) !== null)
   // Los Mix de YouTube no se pueden descargar: no se ofrecen
-  const isMix = computed(() => !!listId.value?.startsWith('RD'))
+  const isMix = computed(() => isMixList(listId.value))
   const wantsList = ref(false)
 
   const active = computed(() => enabled.value && !!listId.value && (wantsList.value || !hasVideo.value))
   const offer = computed(() => enabled.value && !!listId.value && hasVideo.value && !wantsList.value && !isMix.value)
+  /** Video que viene de un Mix: se convierte solo el video y se explica por qué */
+  const mixNotice = computed(() => (enabled.value && isMix.value && hasVideo.value ? MIX_NOTICE : null))
   /** Enlace limpio de la lista (sin el video ni rastreadores) */
   const url = computed(() => (listId.value ? `https://www.youtube.com/playlist?list=${listId.value}` : null))
 
@@ -158,6 +160,7 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
     url,
     active,
     offer,
+    mixNotice,
     playlist,
     info,
     loading,

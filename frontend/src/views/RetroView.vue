@@ -278,6 +278,15 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
                 Ver la lista
               </button>
             </div>
+            <!-- El video viene de un Mix de YouTube: solo se avisa -->
+            <p
+              v-else-if="c.list.mixNotice"
+              class="flex gap-3 border-2 border-[#1f4e8f] bg-[#0c1a33] p-3"
+              role="status"
+            >
+              <ListVideo class="mt-0.5 size-5 shrink-0 text-[#9fbfff]" />
+              {{ c.list.mixNotice }}
+            </p>
           </template>
 
           <template v-else>

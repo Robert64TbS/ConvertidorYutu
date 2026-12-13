@@ -44,6 +44,14 @@ export function playlistIdFrom(text: string): string | null {
   return candidate && LIST_RE.test(candidate) ? candidate : null
 }
 
+/** Los Mix de YouTube (`list=RD…`) los arma YouTube solo y cambian cada vez: no se bajan como lista. */
+export function isMixList(listId: string | null): boolean {
+  return !!listId?.startsWith('RD')
+}
+
+export const MIX_NOTICE =
+  'Este enlace viene de un Mix de YouTube. Los Mix cambian cada vez y no se pueden bajar como lista, así que se convierte solo este video.'
+
 /**
  * Devuelve el enlace limpio si es de YouTube (solo el video, sin listas ni tiempos), o null.
  * Acepta enlaces sin "https://". Si no encuentra el ID, devuelve el enlace tal cual.
