@@ -63,6 +63,8 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] Pruebas: `tests/test_mejoras.py` (backend) y Vitest para `src/utils` (frontend).
 - [x] `pytest` (104 pruebas), `npm test` (36) y `npm run build` en verde (2026-12-13)
 - [x] Listas de reproducción: `tests/test_playlists.py` y `utils/__tests__/playlist.test.ts`; `pytest` (134), `npm test` (50) y `npm run build` en verde (2026-12-13)
+- [x] **Nueva distribución y UX/UI** (2026-12-13): clásica en dos columnas en escritorio (elegir a la izquierda, confirmar a la derecha con el paso 3 fijo y un resumen de lo elegido), grupos del paso 2 separados, opciones que se reparten según el ancho de su contenedor, ajustes en recuadros propios, reproductor del recorte junto a los campos. Retro: misma distribución con *Controles* fijo, barra de título con brillo, separadores grabados, detalle de cada opción debajo del nombre y foco amarillo en todo. Revisado con Impeccable (`npx impeccable detect`: 0 hallazgos). `pytest` (134), `npm test` (56) y `npm run build` en verde.
+- [ ] Revisar la nueva distribución en el navegador (las dos skins, escritorio, tablet y celular): no se pudo ver renderizada en el entorno donde se hizo
 - [ ] Probar una lista real: que `extract_flat` traiga la duración de cada video (si no, la fila sale sin duración y el límite se revisa al convertir) y cómo se ven los videos privados
 - [ ] Listas: el ZIP vuelve a copiar los archivos, así que una lista larga en MP4 ocupa el doble de disco mientras no venza
 - [ ] Probar en el navegador con YouTube real, en las dos skins y en un celular

@@ -43,12 +43,20 @@ Automático según el sistema, con un botón sol/luna en la cabecera. La elecci�
 
 ## Distribución
 
-- Cabecera: nombre de la herramienta y botón de tema.
-- **Paso 1** a todo el ancho: campo del enlace.
-- Debajo, **dos columnas** en escritorio (`md:` en adelante), apiladas en móvil:
-  - **Izquierda**: vista previa del video (miniatura, título, canal, duración). Sin enlace, muestra un estado vacío amable.
-  - **Derecha**: **Paso 2** (formato y calidad) y **Paso 3** (convertir, progreso y descarga).
-- Pie: aviso de uso responsable.
+- Cabecera: nombre de la herramienta, selector de skin y botón de tema.
+- **Escritorio** (`lg:`, 1024 px o más), dos columnas: a la izquierda **lo que se elige** y a la derecha **lo que se confirma**.
+  - Arriba: **Paso 1** (enlace o archivo) a la izquierda y la **vista previa** del video a la derecha.
+  - Abajo: **Paso 2** a la izquierda y **Paso 3** a la derecha. El paso 3 se queda fijo a la vista mientras se baja por las opciones, con un resumen de lo elegido ("MP3 · Alta (192 kbps) · Video completo") justo encima de **Convertir**.
+  - Con una **lista de reproducción**, la lista ocupa el lugar de la vista previa pero a la izquierda (necesita ancho) y el paso 3 ocupa toda la columna derecha.
+- **Celular y tablet**: una sola columna en el orden de los pasos: paso 1, vista previa (o lista), paso 2 y paso 3.
+- Al final, a todo el ancho, **Tus conversiones recientes**. Pie: aviso de uso responsable.
+
+### Espaciado
+
+- Cada paso es una tarjeta con `p-5` en el celular y `p-7` desde `sm:`; entre tarjetas, `gap-6` (`gap-8` entre columnas).
+- Dentro del paso 2, cada grupo (formato y calidad, parte del video, ajustes opcionales) va separado por una línea y `py-6`. Dentro de un grupo, `gap-3` entre opciones. Junto = relacionado; separado = otro tema.
+- Las opciones deciden sus columnas por el **ancho de su contenedor** (container queries), no por el de la pantalla: los formatos van uno por fila en espacios angostos y uno al lado del otro cuando caben; las calidades se reparten solas (`auto-fit`, mínimo 9,5 rem).
+- Cada ajuste opcional (interruptor) va en su propio recuadro con borde, en dos columnas cuando hay espacio.
 
 ## Textos
 
@@ -63,7 +71,7 @@ Automático según el sistema, con un botón sol/luna en la cabecera. La elecci�
 - Calidades de video: Ligera (360p) · Normal (480p) · **Alta (720p, por defecto)** · Máxima (1080p). Solo se muestran las que el video tiene.
 - Parte del video (control segmentado): **Todo (por defecto)** · **Un capítulo** (solo si el video tiene más de un capítulo; lista con nombre y tiempos) · **Una parte**, con campos **Desde** y **Hasta** en minutos:segundos (se acepta `1:30`, `1.30` o `90`). Si el video supera el máximo, ya viene marcada "Una parte" con el máximo permitido. Si el enlace trae un momento de inicio (`?t=`), se **ofrece** convertir desde ahí ("Sí, desde 1:35" / "No, todo el video"); nunca se aplica solo.
 - En videos de más de 2 minutos la barra del reproductor tiene **Acercar la barra**: muestra solo la parte elegida con 30 s de margen, para ajustar al segundo.
-- Con "Una parte" aparece el **reproductor**: el video (en la clásica, en lugar de la miniatura; en la retro, debajo de la lista), una barra con dos agarraderas (inicio y final) y cuatro botones secundarios: **Reproducir/Pausar**, **Escuchar mi parte**, **Empezar aquí** y **Terminar aquí**. El único botón con acento sigue siendo Convertir. Si el video no se puede ver fuera de YouTube, se muestra un aviso que dice que se usen los campos Desde y Hasta.
+- Con "Una parte" aparece el **reproductor**: el video (en la clásica, debajo de los campos Desde y Hasta; en la retro, debajo de la lista), una barra con dos agarraderas (inicio y final) y cuatro botones secundarios: **Reproducir/Pausar**, **Escuchar mi parte**, **Empezar aquí** y **Terminar aquí**. El único botón con acento sigue siendo Convertir. Si el video no se puede ver fuera de YouTube, se muestra un aviso que dice que se usen los campos Desde y Hasta.
 
 ## Paso 1: enlace o archivo
 
@@ -113,12 +121,15 @@ Hay dos apariencias. Se eligen con el selector **Clásico / Retro** de la cabece
 
 Mantiene las mismas reglas de uso (pasos numerados con instrucción visible, opción recomendada marcada, botones con texto, controles de 48 px o más, errores que dicen qué hacer). Solo cambia la estética.
 
-- **Ventanas** metálicas con relieve y barra de título con líneas de agarre, en el orden de los pasos: *Convertidor* (pantalla + paso 1) → *Lista de opciones* (paso 2) → *Controles* (paso 3).
+- **Ventanas** metálicas con relieve, sombra y barra de título azul con brillo arriba y líneas de agarre, en el orden de los pasos: *Convertidor* (pantalla + paso 1) → *Lista de opciones* (paso 2) → *Controles* (paso 3).
+- **Distribución**: en escritorio, las ventanas donde se elige van a la izquierda y *Controles* a la derecha, fija a la vista al bajar (con los botones a todo el ancho). En el celular, una columna. *Tus conversiones* va abajo a todo el ancho.
+- Dentro de una ventana, los temas se separan con una **línea grabada** (`retro-groove`: oscura arriba, clara abajo) y las columnas dependen del ancho de la ventana.
+- En las listas de opciones el **detalle va debajo del nombre** (nunca al lado, para que no se amontone) y la fila elegida lleva el triángulo de "sonando".
 - **Pantalla LCD** verde (`#3dff7a` sobre `#050a06`): duración o porcentaje en grande, formato y calidad, ecualizador que se mueve al convertir, mensaje que se desplaza si es largo y barra de progreso en segmentos. Los lectores de pantalla reciben el mismo mensaje sin animación.
 - **Listas tipo playlist**: filas numeradas en texto verde; la fila elegida en azul `#2a5bd7` con texto blanco.
 - **Botón principal** azul `#2a5bd7`; los demás, metálicos. Al terminar solo queda en azul **Descargar**.
 - **Fuente LCD**: VT323 (`font-lcd`), incluida en el proyecto (`@fontsource/vt323`); solo se descarga si se elige la skin retro. Se usa a 20 px o más; las instrucciones largas van en la fuente del sistema para que se lean fácil.
-- **Foco** amarillo `#ffd84a`. Las animaciones se apagan con `prefers-reduced-motion`.
+- **Foco** amarillo `#ffd84a` en todos los controles (también en los botones metálicos). Las animaciones se apagan con `prefers-reduced-motion`.
 - La skin retro no tiene modo claro/oscuro: siempre usa sus propios colores.
 
 ## Librerías de interfaz
