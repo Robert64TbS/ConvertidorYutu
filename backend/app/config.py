@@ -9,6 +9,9 @@ class Settings(BaseSettings):
 
     redis_url: str = "redis://localhost:6379/0"
     queue_name: str = "conversions"
+    # Cola de los videos de una lista. El worker la atiende después de `queue_name`, así una
+    # lista larga no hace esperar a quien convierte un solo video.
+    batch_queue_name: str = "lotes"
 
     downloads_dir: Path = Path("downloads")
     # Duración máxima del video aceptado (segundos)
@@ -38,7 +41,11 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = 10 * 60
     rate_limit_jobs: int = 10  # conversiones por ventana
     rate_limit_info: int = 40  # vistas previas por ventana
-    max_active_jobs_per_ip: int = 2  # conversiones en curso a la vez
+    rate_limit_batches: int = 3  # listas convertidas por ventana
+    max_active_jobs_per_ip: int = 2  # conversiones en curso a la vez (una lista cuenta como una)
+
+    # Máximo de videos que se muestran y se pueden convertir de una lista de reproducción
+    max_playlist_items: int = 25
 
     # En .env se escribe como JSON: CORS_ORIGINS=["http://localhost:5173"]
     cors_origins: list[str] = ["http://localhost:5173"]

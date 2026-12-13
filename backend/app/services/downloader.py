@@ -132,10 +132,7 @@ def _cache_key(url: str) -> str | None:
     return f"info:{vid}" if vid else None
 
 
-def _cache_get(url: str) -> dict | None:
-    key = _cache_key(url)
-    if not key:
-        return None
+def _redis_get(key: str) -> dict | None:
     try:
         from app import queue
 
@@ -146,10 +143,7 @@ def _cache_get(url: str) -> dict | None:
         return None
 
 
-def _cache_set(url: str, info: dict) -> None:
-    key = _cache_key(url)
-    if not key:
-        return
+def _redis_set(key: str, info: dict) -> None:
     try:
         from app import queue
         from app.config import get_settings
@@ -157,6 +151,16 @@ def _cache_set(url: str, info: dict) -> None:
         queue.get_redis().set(key, json.dumps(info), ex=get_settings().info_cache_seconds)
     except Exception:
         log.warning("No se pudo guardar la caché de información", exc_info=True)
+
+
+def _cache_get(url: str) -> dict | None:
+    key = _cache_key(url)
+    return _redis_get(key) if key else None
+
+
+def _cache_set(url: str, info: dict) -> None:
+    if key := _cache_key(url):
+        _redis_set(key, info)
 
 
 def fetch_info(url: str, use_cache: bool = True) -> dict:
@@ -232,6 +236,108 @@ def summarize_info(info: dict, max_duration: int) -> dict:
 
 def get_video_info(url: str, max_duration: int) -> dict:
     return summarize_info(fetch_info(url), max_duration)
+
+
+# --- listas de reproducción ----------------------------------------------------
+
+# Los IDs de lista son más largos que los de video; "WL" (Ver más tarde) y "LL" (Me gusta) son
+# privados y quedan fuera por la longitud mínima
+_LIST_RE = re.compile(r"^[A-Za-z0-9_-]{10,64}$")
+NO_LIST = "Este enlace no tiene una lista de reproducción."
+MIX_LIST = (
+    "Las listas automáticas de YouTube (Mix) cambian cada vez y no se pueden descargar. "
+    "Usa una lista creada por alguien."
+)
+# Así llegan los videos privados o borrados en una lista leída con extract_flat
+_UNAVAILABLE_TITLES = {"[private video]", "[deleted video]", "[unavailable video]"}
+_UNAVAILABLE = {"private", "needs_auth", "subscriber_only", "premium_only"}
+
+
+def playlist_id(url: str) -> str | None:
+    """ID de la lista (`list=`) de un enlace de YouTube, o None. Hay que leerlo antes de
+    canonical_url, que lo quita."""
+    parsed = urlparse(url)
+    if (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
+        return None
+    candidate = (parse_qs(parsed.query).get("list") or [None])[0]
+    return candidate if candidate and _LIST_RE.match(candidate) else None
+
+
+def is_mix(list_id: str) -> bool:
+    return list_id.startswith("RD")
+
+
+def playlist_url(list_id: str) -> str:
+    return f"https://www.youtube.com/playlist?list={list_id}"
+
+
+def fetch_playlist(list_id: str, max_items: int) -> dict:
+    """Lista cruda de yt-dlp (solo títulos, sin entrar a cada video). Se piden max_items + 1
+    entradas para saber si la lista sigue."""
+    key = f"playlist:{list_id}:{max_items}"
+    if cached := _redis_get(key):
+        return cached
+
+    opts = {"quiet": True, "no_warnings": True, "extract_flat": "in_playlist", "playlistend": max_items + 1}
+    try:
+        with YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(playlist_url(list_id), download=False)
+            info = ydl.sanitize_info(info, remove_private_keys=True)
+    except YtDlpError as exc:
+        raise _to_download_error(exc) from exc
+
+    if not info or info.get("_type") != "playlist":
+        raise DownloadError(NO_LIST)
+    _redis_set(key, info)
+    return info
+
+
+def summarize_playlist(info: dict, max_items: int, max_duration: int) -> dict:
+    """Lo que la interfaz necesita para mostrar la lista con casillas."""
+    entries = [e for e in info.get("entries") or [] if isinstance(e, dict)]
+    items = []
+    for entry in entries[:max_items]:
+        vid = entry.get("id")
+        if not isinstance(vid, str) or not _ID_RE.match(vid):
+            continue
+        title = (entry.get("title") or "").strip()
+        duration = entry.get("duration")
+        duration = int(duration) if isinstance(duration, (int, float)) else None
+        available = (
+            bool(title)
+            and title.lower() not in _UNAVAILABLE_TITLES
+            and entry.get("availability") not in _UNAVAILABLE
+            and entry.get("live_status") not in {"is_live", "is_upcoming"}
+        )
+        items.append(
+            {
+                "id": vid,
+                "title": title or "Video no disponible",
+                "duration": duration,
+                # Miniatura de tamaño medio del propio YouTube: no depende de lo que traiga la lista
+                "thumbnail": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
+                "available": available,
+                "too_long": bool(duration and duration > max_duration),
+            }
+        )
+    total = info.get("playlist_count")
+    total = total if isinstance(total, int) and total >= len(entries) else len(entries)
+    return {
+        "id": info.get("id") or "",
+        "title": info.get("title") or "Lista de reproducción",
+        "channel": info.get("channel") or info.get("uploader"),
+        "total": total,
+        "truncated": total > max_items,
+        "max_items": max_items,
+        "max_duration": max_duration,
+        "items": items,
+    }
+
+
+def get_playlist(list_id: str, max_items: int, max_duration: int) -> dict:
+    if is_mix(list_id):
+        raise DownloadError(MIX_LIST)
+    return summarize_playlist(fetch_playlist(list_id, max_items), max_items, max_duration)
 
 
 def resolve_clip(

@@ -24,4 +24,5 @@ def limits() -> Limits:
         video_qualities=[{"id": q, "label": l, "detail": d} for q, (l, d) in VIDEO_QUALITIES.items()],
         default_audio_quality=DEFAULT_AUDIO_QUALITY,
         default_video_quality=DEFAULT_VIDEO_QUALITY,
+        max_playlist_items=s.max_playlist_items,
     )

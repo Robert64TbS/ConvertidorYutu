@@ -51,7 +51,8 @@ services:
 
   worker:
     <<: *backend
-    command: ["sh", "-c", "exec rq worker conversions --url \"$$REDIS_URL\""]
+    # Atiende primero los videos sueltos y después los de las listas
+    command: ["sh", "-c", "exec rq worker conversions lotes --url \"$$REDIS_URL\""]
 
   # Borra los archivos convertidos que ya vencieron (FILE_TTL_MINUTES)
   cleaner:

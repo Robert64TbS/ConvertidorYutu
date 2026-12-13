@@ -6,7 +6,10 @@ import zipfile
 from pathlib import Path
 
 from rq import get_current_job
+from rq.exceptions import NoSuchJobError
+from rq.job import Job
 
+from app import queue
 from app.config import get_settings
 from app.services import filecache, media
 from app.services.clips import ClipError, clip_suffix, resolve_clip
@@ -197,3 +200,64 @@ def convert_file(
     suffix = clip_suffix(clip[0], clip[1]) if clip else ""
     result = {"title": title, "filepath": str(output), "file_name": f"{display}{suffix}.{fmt}"}
     return _finish(job, progress, result, None)
+
+
+LIST_EXPIRED = "Los archivos de la lista ya no están disponibles. Vuelve a convertirlos."
+
+
+def _arcname(index: int, name: str, used: set[str]) -> str:
+    """Nombre dentro del ZIP: número de la lista y nombre limpio, sin carpetas ni repetidos."""
+    clean = "".join("_" if c in '/\\:*?"<>|' or ord(c) < 32 else c for c in name).strip(" .") or "video"
+    candidate = f"{index:02d} - {clean}"[:200]
+    stem, dot, ext = candidate.rpartition(".")
+    n = 2
+    while candidate.lower() in used:
+        candidate = f"{stem} ({n}).{ext}" if dot else f"{ext} ({n})"
+        n += 1
+    used.add(candidate.lower())
+    return candidate
+
+
+def zip_batch(job_ids: list[str], title: str, file_name: str) -> dict:
+    """Junta en un ZIP los archivos ya convertidos de una lista. Solo lee archivos dentro de
+    DOWNLOADS_DIR; los que vencieron se saltan."""
+    job = get_current_job()
+    settings = get_settings()
+    root = settings.downloads_dir.resolve()
+    progress = _Progress(job)
+    progress.update("converting", 0)
+
+    files: list[tuple[Path, str]] = []
+    for job_id in job_ids:
+        try:
+            done = Job.fetch(job_id, connection=queue.get_redis())
+        except NoSuchJobError:
+            continue
+        if done.get_status(refresh=True) != "finished":
+            continue
+        result = done.return_value() or {}
+        if not result.get("filepath"):
+            continue
+        path = Path(result["filepath"]).resolve()
+        if root in path.parents and path.is_file():
+            files.append((path, result.get("file_name") or path.name))
+
+    if not files:
+        progress.fail(LIST_EXPIRED)
+        raise DownloadError(LIST_EXPIRED)
+
+    output_dir = settings.downloads_dir / job.id
+    output_dir.mkdir(parents=True, exist_ok=True)
+    archive = output_dir / "lista.zip"
+    used: set[str] = set()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_STORED) as zf:  # audio y video ya van comprimidos
+        for index, (path, name) in enumerate(files, start=1):
+            zf.write(path, arcname=_arcname(index, name, used))
+            progress.update("converting", index / len(files) * 99)
+
+    result = {"title": title, "filepath": str(archive), "file_name": file_name, "size": archive.stat().st_size}
+    job.meta["title"] = title
+    job.meta["file_name"] = file_name
+    progress.update("finished", 100)
+    log.info("ZIP de la lista listo", extra={"job_id": job.id, "files": len(files), "size": result["size"]})
+    return result

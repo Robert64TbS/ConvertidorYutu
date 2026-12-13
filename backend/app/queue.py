@@ -13,3 +13,8 @@ def get_redis() -> Redis:
 
 def get_queue() -> Queue:
     return Queue(get_settings().queue_name, connection=get_redis())
+
+
+def get_batch_queue() -> Queue:
+    """Cola de los videos de una lista (ver BATCH_QUEUE_NAME)."""
+    return Queue(get_settings().batch_queue_name, connection=get_redis())

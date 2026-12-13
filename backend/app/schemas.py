@@ -1,7 +1,8 @@
+import re
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, Field, HttpUrl, model_validator
+from pydantic import BaseModel, Field, HttpUrl, ValidationError, model_validator
 
 from app.services.quality import AUDIO_QUALITIES, VIDEO_QUALITIES
 
@@ -72,6 +73,7 @@ class Limits(BaseModel):
     video_qualities: list[QualityOption]
     default_audio_quality: str
     default_video_quality: str
+    max_playlist_items: int
 
 
 MIN_CLIP_SECONDS = 1
@@ -160,3 +162,74 @@ class JobRead(BaseModel):
     file_name: str | None = None
     file_size: int | None = None
     expires_at: datetime | None = None
+
+
+# --- listas de reproducción ----------------------------------------------------------
+
+_VIDEO_ID = r"^[A-Za-z0-9_-]{11}$"
+_LIST_ID = r"^[A-Za-z0-9_-]{10,64}$"
+
+
+class PlaylistItem(BaseModel):
+    id: str
+    title: str
+    duration: int | None = None
+    thumbnail: str
+    # False si es privado, se borró o es un en vivo: se muestra sin casilla
+    available: bool = True
+    too_long: bool = False
+
+
+class PlaylistInfo(BaseModel):
+    id: str
+    title: str
+    channel: str | None = None
+    # Videos que tiene la lista en YouTube; si pasa de max_items, truncated=True
+    total: int
+    truncated: bool = False
+    max_items: int
+    max_duration: int
+    items: list[PlaylistItem]
+
+
+class BatchCreate(BaseModel):
+    """Videos elegidos de una lista. Formato y calidad son los mismos para todos; el recorte,
+    las etiquetas y "Solo la canción" son solo para videos sueltos."""
+
+    list_id: str = Field(pattern=_LIST_ID)
+    video_ids: list[str] = Field(min_length=1)
+    format: OutputFormat
+    quality: str | None = None
+    normalize: bool = False
+
+    @model_validator(mode="after")
+    def check_videos(self) -> "BatchCreate":
+        if any(not re.match(_VIDEO_ID, v) for v in self.video_ids):
+            raise ValueError("Uno de los videos elegidos no es válido. Vuelve a cargar la lista.")
+        # Sin repetidos, en el orden de la lista
+        self.video_ids = list(dict.fromkeys(self.video_ids))
+        # Formato, calidad y volumen se validan con las mismas reglas de un video suelto
+        try:
+            self.options()
+        except ValidationError as exc:
+            raise ValueError(exc.errors()[0].get("msg", "").removeprefix("Value error, ")) from None
+        return self
+
+    def options(self) -> ConvertOptions:
+        return ConvertOptions(format=self.format, quality=self.quality, normalize=self.normalize)
+
+
+class BatchItem(BaseModel):
+    video_id: str
+    title: str
+    # None si el trabajo ya venció
+    job: JobRead | None = None
+
+
+class BatchRead(BaseModel):
+    id: str
+    title: str
+    format: OutputFormat
+    items: list[BatchItem]
+    # El ZIP con todos, si ya se pidió
+    zip: JobRead | None = None

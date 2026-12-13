@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from rq import Worker
 
 from app import queue
-from app.api import info, jobs, limits, uploads
+from app.api import batches, info, jobs, limits, uploads
 from app.config import get_settings
 from app.logs import setup_logging
 
@@ -25,6 +25,7 @@ app.include_router(info.router)
 app.include_router(jobs.router)
 app.include_router(uploads.router)
 app.include_router(limits.router)
+app.include_router(batches.router)
 
 
 @app.exception_handler(RequestValidationError)
