@@ -1,6 +1,6 @@
 /**
  * Carga mínima de la IFrame API de YouTube (sin dependencias).
- * El script se pide una sola vez y solo cuando alguien elige "Solo una parte".
+ * El script se pide una sola vez y solo cuando alguien elige "Una parte".
  */
 
 export interface YTPlayer {
