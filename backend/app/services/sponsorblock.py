@@ -27,7 +27,7 @@ def _query(video_id: str) -> bool:
     params = urlencode({"videoID": video_id, "categories": json.dumps([CATEGORY])})
     request = Request(
         f"{settings.sponsorblock_api.rstrip('/')}/api/skipSegments?{params}",
-        headers={"User-Agent": "ConvertidorYoutube"},
+        headers={"User-Agent": "InsConverter"},
     )
     try:
         with urlopen(request, timeout=settings.sponsorblock_timeout_seconds) as response:

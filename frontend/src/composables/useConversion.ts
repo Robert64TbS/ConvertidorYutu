@@ -5,7 +5,7 @@ import { createJob, createUpload, getJob, type ConvertOptions, type Job, type Jo
 import { retryDelay } from '../utils/backoff'
 
 const POLL_MS = 1500
-const BASE_TITLE = 'Convertidor YouTube'
+const BASE_TITLE = 'InsConverter'
 const LOST =
   'Perdimos la conexión con el servidor y no sabemos cómo va tu archivo. Revisa tu internet y toca Intentar de nuevo.'
 

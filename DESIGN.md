@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Dirección visual y de experiencia del Convertidor YouTube. Todo cambio de interfaz debe respetarla.
+Dirección visual y de experiencia de InsConverter. Todo cambio de interfaz debe respetarla.
 
 ## Para quién
 
@@ -105,7 +105,7 @@ Los interruptores usan `AppSwitch` (Reka UI Switch) en la clásica y `RetroSwitc
 ## Paso 3 y resultado
 
 - Progreso con el texto de la etapa (Preparando, Descargando, Convirtiendo, Subiendo tu archivo) y porcentaje cuando se conoce; si no, una barra con franjas en movimiento (`progress-indeterminate`, se detiene con `prefers-reduced-motion`). Solo el texto de la etapa se anuncia a lectores de pantalla.
-- El título de la pestaña muestra el avance ("42 % · Convertidor YouTube", "Listo · …"). Al recargar se retoma la conversión.
+- El título de la pestaña muestra el avance ("42 % · InsConverter", "Listo · …"). Al recargar se retoma la conversión.
 - Si se pierde la conexión: aviso ámbar y botón **Intentar de nuevo** (los reintentos automáticos esperan 1,5 s, 3 s y 6 s).
 - Resultado: **¡Tu archivo está listo!**, tarjeta con nombre, formato, calidad, duración y peso, reproductor para escucharlo o verlo antes de descargar (no con ZIP), **Descargar**, "Disponible hasta las …" (hora real de vencimiento) y **Convertir otro video**.
 - **Tus conversiones recientes**: hasta 10, guardadas solo en este navegador, con **Descargar** mientras no venzan o **Convertir de nuevo** después.
@@ -122,7 +122,7 @@ Hay dos apariencias. Se eligen con el selector **Clásico / Retro** de la cabece
 
 Mantiene las mismas reglas de uso (pasos numerados con instrucción visible, opción recomendada marcada, botones con texto, controles de 48 px o más, errores que dicen qué hacer). Solo cambia la estética.
 
-- **Ventanas** metálicas con relieve, sombra y barra de título azul con brillo arriba y líneas de agarre, en el orden de los pasos: *Convertidor* (pantalla + paso 1) → *Lista de opciones* (paso 2) → *Controles* (paso 3).
+- **Ventanas** metálicas con relieve, sombra y barra de título azul con brillo arriba y líneas de agarre, en el orden de los pasos: *InsConverter* (pantalla + paso 1) → *Lista de opciones* (paso 2) → *Controles* (paso 3).
 - **Distribución**: en escritorio, las ventanas donde se elige van a la izquierda y *Controles* a la derecha, fija a la vista al bajar (con los botones a todo el ancho). En el celular, una columna. *Tus conversiones* va abajo a todo el ancho.
 - Dentro de una ventana, los temas se separan con una **línea grabada** (`retro-groove`: oscura arriba, clara abajo) y las columnas dependen del ancho de la ventana.
 - En las listas de opciones el **detalle va debajo del nombre** (nunca al lado, para que no se amontone) y la fila elegida lleva el triángulo de "sonando".

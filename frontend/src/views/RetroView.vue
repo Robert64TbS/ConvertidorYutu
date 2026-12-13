@@ -126,7 +126,7 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
     <div class="mx-auto grid max-w-6xl gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
       <div class="flex min-w-0 flex-col gap-5">
         <!-- Ventana principal: pantalla y origen -->
-        <RetroWindow title="Convertidor YouTube" labelledby="ventana-principal">
+        <RetroWindow title="InsConverter" labelledby="ventana-principal">
           <template #actions>
             <SkinSwitch variant="retro" />
           </template>

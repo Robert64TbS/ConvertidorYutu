@@ -12,7 +12,7 @@ from app.logs import setup_logging
 setup_logging()
 settings = get_settings()
 
-app = FastAPI(title="Convertidor YouTube", version="0.2.0")
+app = FastAPI(title="InsConverter", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,

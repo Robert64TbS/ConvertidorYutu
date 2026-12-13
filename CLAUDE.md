@@ -4,7 +4,7 @@ Guía para trabajar en este repositorio. Responde y documenta en **español**.
 
 ## Qué es
 
-Web que convierte un enlace de YouTube a MP3 o MP4. El usuario pega el link, elige formato, ve el progreso y descarga el archivo.
+**InsConverter** (el repo sigue llamándose ConvertidorYutu): web que convierte un enlace de YouTube o un archivo propio a MP3, M4A o MP4. El usuario pega el link, elige formato, ve el progreso y descarga el archivo.
 
 ## Stack
 
