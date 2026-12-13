@@ -58,7 +58,7 @@ function startOver() {
     <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
         <div>
-          <h1 class="text-xl font-bold tracking-tight">Convertidor YouTube</h1>
+          <h1 class="text-xl font-bold tracking-tight">InsConverter</h1>
           <p class="text-sm text-slate-600 dark:text-slate-400">Guarda el audio o el video en 3 pasos</p>
         </div>
         <div class="flex items-center gap-3">
