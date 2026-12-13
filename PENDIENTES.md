@@ -73,7 +73,8 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [ ] Con videos de 1 h, una lista de 25 en MP4 puede ocupar decenas de GB (más el ZIP) y tarda porque hay un solo worker que convierte de uno en uno: revisar el disco del servidor o bajar `MAX_PLAYLIST_ITEMS` para MP4
 - [x] **README para portafolio** (2026-12-13): qué hace, stack, inicio rápido y aviso de uso personal.
 - [ ] Poner en GitHub la descripción y los temas del repo (fastapi, vue, yt-dlp, ffmpeg, redis, rq, tailwindcss, typescript, docker-compose): se hace a mano en la página del repo
-- [ ] Agregar las capturas al README: `docs/capturas/clasica.png`, `retro.png` y `demo.gif` (ver `docs/capturas/LEEME.md`)
+- [x] Capturas de las dos skins en el README (2026-12-13): `docs/capturas/clasica.png` y `retro.png`, a 1280 px de ancho y doble resolución, con el video de ejemplo cargado y el paso 2 a la vista
+- [ ] Grabar `docs/capturas/demo.gif` (ver `docs/capturas/LEEME.md`) y quitar el comentario que lo oculta en el README
 - [ ] Decidir licencia (por ejemplo MIT) y si el repo se renombra
 - [x] **Nombre InsConverter** (2026-12-13): título de la pestaña, encabezados de las dos skins, API, README, DESIGN.md y CLAUDE.md. Siguen igual el nombre del repo, los servicios de Docker, las colas de RQ y las rutas de la API. README con insignias y diagrama; las capturas quedan comentadas hasta que existan.
 - [ ] Probar con una lista real de más de 25 videos en las dos skins

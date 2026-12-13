@@ -9,13 +9,13 @@
 
 Convierte un enlace de YouTube, o un archivo propio, a MP3, M4A o MP4. Es una herramienta personal: cada quien la corre en su propia PC con Docker y no depende de ningún servidor externo.
 
-<!--
-Capturas: se muestran cuando existan estos archivos en docs/capturas/ (ver docs/capturas/LEEME.md).
-Para activarlas, quita este comentario.
-
 | Skin clásica | Skin retro |
 |---|---|
 | ![Skin clásica](docs/capturas/clasica.png) | ![Skin retro](docs/capturas/retro.png) |
+
+<!--
+Demo animada: se muestra cuando exista docs/capturas/demo.gif (ver docs/capturas/LEEME.md).
+Para activarla, quita este comentario.
 
 ![InsConverter convirtiendo una lista](docs/capturas/demo.gif)
 -->
