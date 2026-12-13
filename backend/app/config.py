@@ -15,15 +15,15 @@ class Settings(BaseSettings):
 
     downloads_dir: Path = Path("downloads")
     # Duración máxima del video aceptado (segundos)
-    max_duration_seconds: int = 30 * 60
-    # Tamaño máximo del archivo que se baja de YouTube (MB)
-    max_filesize_mb: int = 500
+    max_duration_seconds: int = 60 * 60
+    # Tamaño máximo del archivo que se baja de YouTube (MB). Un video de 1 h en 1080p suele pasar de 500 MB
+    max_filesize_mb: int = 1500
     # Tamaño máximo de un archivo propio subido con "Sube tu archivo" (MB)
     max_upload_mb: int = 200
     # Minutos que se conserva un archivo convertido antes de borrarse
     file_ttl_minutes: int = 30
-    # Tiempo máximo que puede tardar un trabajo (segundos)
-    job_timeout_seconds: int = 15 * 60
+    # Tiempo máximo que puede tardar un trabajo (segundos). Alcanza para un MP4 de 1 h en 1080p
+    job_timeout_seconds: int = 30 * 60
     # Cada cuántos minutos el servicio `cleaner` borra archivos vencidos
     cleanup_interval_minutes: int = 5
 
