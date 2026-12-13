@@ -59,3 +59,15 @@ def test_mp3_options_extract_audio():
 def test_mp4_options_merge_to_mp4():
     opts = build_options("mp4", Path("out"))
     assert opts["merge_output_format"] == "mp4"
+
+
+def test_defaults_allow_videos_of_one_hour(monkeypatch):
+    # Videos de hasta 60 min: el trabajo y el tamaño tienen que alcanzar para un MP4 de 1 h en 1080p
+    from app.config import Settings
+
+    for name in ("MAX_DURATION_SECONDS", "JOB_TIMEOUT_SECONDS", "MAX_FILESIZE_MB"):
+        monkeypatch.delenv(name, raising=False)
+    s = Settings(_env_file=None)
+    assert s.max_duration_seconds == 60 * 60
+    assert s.job_timeout_seconds >= 30 * 60
+    assert s.max_filesize_mb >= 1500
