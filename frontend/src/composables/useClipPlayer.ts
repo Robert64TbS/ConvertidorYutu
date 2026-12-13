@@ -1,4 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { zoomWindow } from '../utils/clip'
+import { createMediaPlayer } from '../utils/mediaPlayer'
 import { formatClock } from '../utils/youtube'
 import { loadYoutubeApi, YT_EMBED_BLOCKED, YT_PLAYING, type YTPlayer } from '../utils/youtubePlayer'
 import { useConverterState } from './useConverter'
@@ -6,7 +8,7 @@ import { useConverterState } from './useConverter'
 const TICK_MS = 250
 
 /**
- * Reproductor de YouTube para elegir la parte del video. Lo usan las dos skins:
+ * Reproductor para elegir la parte del video (de YouTube o un archivo propio). Lo usan las dos skins:
  * cada una pone su propio aspecto y le pasa el elemento donde va el video.
  * Lee y escribe el tramo en useConverter (los campos Desde/Hasta se actualizan solos).
  */
@@ -36,9 +38,29 @@ export function useClipPlayer(container: Ref<HTMLElement | undefined>) {
     }
   }
 
+  function onReady() {
+    ready.value = true
+    clearInterval(timer)
+    timer = setInterval(tick, TICK_MS)
+  }
+
   async function create() {
+    if (!container.value) return
+    // Archivo propio: reproductor nativo del navegador, sin YouTube
+    if (c.source === 'archivo') {
+      if (!c.localUrl) return
+      player = createMediaPlayer(container.value, c.localUrl, {
+        onReady,
+        onPlayingChange: (value) => {
+          playing.value = value
+          tick()
+        },
+        onError: () => (problem.value = 'fallo'),
+      })
+      return
+    }
     const id = c.info?.id
-    if (!container.value || !id) return
+    if (!id) return
     try {
       const YT = await loadYoutubeApi()
       if (!container.value) return // se cerró mientras cargaba
@@ -53,10 +75,7 @@ export function useClipPlayer(container: Ref<HTMLElement | undefined>) {
         height: '100%',
         playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
         events: {
-          onReady: () => {
-            ready.value = true
-            timer = setInterval(tick, TICK_MS)
-          },
+          onReady,
           onStateChange: (e) => {
             playing.value = e.data === YT_PLAYING
             tick()
@@ -87,12 +106,42 @@ export function useClipPlayer(container: Ref<HTMLElement | undefined>) {
   watch(
     () => c.info?.id,
     (id, old) => {
-      if (!id || id === old || !player) return
+      if (!id || id === old || !player || c.source === 'archivo') return
       problem.value = null
       currentTime.value = 0
       player.cueVideoById(id)
     },
   )
+
+  // Otro archivo propio (o se pasó de enlace a archivo): se arma el reproductor de nuevo
+  watch(
+    () => [c.source, c.localUrl] as const,
+    ([source, url], [oldSource]) => {
+      if (source === 'archivo' ? !url : oldSource !== 'archivo') return
+      destroy()
+      problem.value = null
+      currentTime.value = 0
+      create()
+    },
+  )
+
+  // --- Acercar la barra: un margen de 30 s alrededor del tramo, fijo mientras se arrastra ---
+  const zoomed = ref(false)
+  const zoomRange = ref<[number, number]>([0, 0])
+  const canZoom = computed(() => duration.value > 120)
+
+  function toggleZoom() {
+    if (zoomed.value) {
+      zoomed.value = false
+      return
+    }
+    zoomRange.value = zoomWindow(c.clipRange[0], c.clipRange[1], duration.value)
+    zoomed.value = true
+  }
+
+  /** Límites que usa la barra (todo el video, o la ventana acercada) */
+  const sliderMin = computed(() => (zoomed.value ? zoomRange.value[0] : 0))
+  const sliderMax = computed(() => (zoomed.value ? zoomRange.value[1] : duration.value || 1))
 
   function seek(seconds: number) {
     stopAt = null
@@ -144,6 +193,11 @@ export function useClipPlayer(container: Ref<HTMLElement | undefined>) {
   })
 
   return {
+    zoomed,
+    canZoom,
+    toggleZoom,
+    sliderMin,
+    sliderMax,
     ready,
     playing,
     problem,
