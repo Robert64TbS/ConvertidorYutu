@@ -1,48 +1,59 @@
+# REDIS_PASSWORD (opcional) va en un .env junto a este archivo. Si se define, Redis la exige
+# y la API y el worker se conectan con ella.
+x-backend: &backend
+  build: ./backend
+  env_file:
+    - path: ./backend/.env
+      required: false
+  environment: &backend-env
+    REDIS_URL: redis://:${REDIS_PASSWORD:-}@redis:6379/0
+  volumes:
+    - ./backend:/app
+  restart: unless-stopped
+  depends_on:
+    redis:
+      condition: service_healthy
+
 services:
   redis:
     image: redis:7-alpine
-    # Solo accesible desde esta PC: Redis no tiene contraseña
+    # Sin contraseña si REDIS_PASSWORD está vacía; el puerto solo escucha en esta PC
+    command: ["sh", "-c", "if [ -n \"$$REDIS_PASSWORD\" ]; then exec redis-server --requirepass \"$$REDIS_PASSWORD\"; else exec redis-server; fi"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
     ports:
       - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli $${REDIS_PASSWORD:+-a \"$$REDIS_PASSWORD\"} ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   api:
-    build: ./backend
+    <<: *backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-    env_file:
-      - path: ./backend/.env
-        required: false
     environment:
-      REDIS_URL: redis://redis:6379/0
-      # Se confía en X-Forwarded-For (lo envía el proxy de Vite) para conocer la IP real
-      # de cada visitante. Es seguro porque el puerto 8000 solo escucha en esta PC:
-      # nadie de la red puede llegar a la API sin pasar por Vite.
-      FORWARDED_ALLOW_IPS: "*"
+      <<: *backend-env
+      # Se confía en X-Forwarded-For para conocer la IP real de cada visitante.
+      # "*" solo es seguro porque el puerto 8000 escucha en esta PC y todo llega por el proxy
+      # de Vite. Si publicas la app detrás de otro proxy, pon aquí solo la IP de ese proxy.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
     ports:
       - "127.0.0.1:8000:8000"
-    volumes:
-      - ./backend:/app
-    depends_on:
-      - redis
+    healthcheck:
+      # 200 si Redis responde y hay al menos un worker
+      test: ["CMD", "python", "-c", "import urllib.request,json,sys; d=json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)); sys.exit(0 if d['status']=='ok' else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   worker:
-    build: ./backend
-    command: rq worker conversions --url redis://redis:6379/0
-    env_file:
-      - path: ./backend/.env
-        required: false
-    environment:
-      REDIS_URL: redis://redis:6379/0
-    volumes:
-      - ./backend:/app
-    depends_on:
-      - redis
+    <<: *backend
+    command: ["sh", "-c", "exec rq worker conversions --url \"$$REDIS_URL\""]
 
   # Borra los archivos convertidos que ya vencieron (FILE_TTL_MINUTES)
   cleaner:
-    build: ./backend
+    <<: *backend
     command: python -m app.worker.cleanup --loop
-    env_file:
-      - path: ./backend/.env
-        required: false
-    volumes:
-      - ./backend:/app
