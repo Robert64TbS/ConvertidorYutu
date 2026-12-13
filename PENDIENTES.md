@@ -74,6 +74,7 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [ ] Poner en GitHub la descripción y los temas del repo (fastapi, vue, yt-dlp, ffmpeg, redis, rq, tailwindcss, typescript, docker-compose): se hace a mano en la página del repo
 - [ ] Agregar las capturas al README: `docs/capturas/clasica.png`, `retro.png` y `demo.gif` (ver `docs/capturas/LEEME.md`)
 - [ ] Decidir licencia (por ejemplo MIT) y si el repo se renombra
+- [x] **Nombre InsConverter** (2026-12-13): título de la pestaña, encabezados de las dos skins, API, README, DESIGN.md y CLAUDE.md. Siguen igual el nombre del repo, los servicios de Docker, las colas de RQ y las rutas de la API. README con insignias y diagrama; las capturas quedan comentadas hasta que existan.
 - [ ] Probar con una lista real de más de 25 videos en las dos skins
 - [ ] Probar una lista real: que `extract_flat` traiga la duración de cada video (si no, la fila sale sin duración y el límite se revisa al convertir) y cómo se ven los videos privados
 - [ ] Listas: el ZIP vuelve a copiar los archivos, así que una lista larga en MP4 ocupa el doble de disco mientras no venza
