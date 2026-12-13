@@ -84,7 +84,9 @@ def playlist(url: str = Query(..., max_length=2048)) -> PlaylistInfo:
         raise HTTPException(status_code=422, detail=NO_LIST)
     settings = get_settings()
     try:
-        data = get_playlist(list_id, settings.max_playlist_items, settings.max_duration_seconds)
+        data = get_playlist(
+            list_id, settings.max_playlist_items, settings.max_duration_seconds, settings.max_playlist_listing
+        )
     except DownloadError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     return PlaylistInfo(**data)
@@ -104,7 +106,12 @@ def create_batch(payload: BatchCreate, request: Request) -> BatchRead:
     # Se vuelve a leer la lista (casi siempre desde la caché de la vista previa) para convertir
     # solo videos que de verdad están en ella y se pueden convertir
     try:
-        playlist = get_playlist(payload.list_id, settings.max_playlist_items, settings.max_duration_seconds)
+        playlist = get_playlist(
+            payload.list_id,
+            settings.max_playlist_items,
+            settings.max_duration_seconds,
+            settings.max_playlist_listing,
+        )
     except DownloadError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     by_id = {item["id"]: item for item in playlist["items"]}

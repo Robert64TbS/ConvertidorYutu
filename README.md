@@ -54,7 +54,7 @@ Además: `GET /info?url=` (vista previa con capítulos, licencia y si tiene marc
 
 Listas de reproducción:
 
-1. `GET /playlist?url=` → los videos de la lista (título, duración, miniatura, si se pueden convertir), hasta `MAX_PLAYLIST_ITEMS` (25 por defecto).
+1. `GET /playlist?url=` → los videos de la lista (título, duración, miniatura, si se pueden convertir), hasta `MAX_PLAYLIST_LISTING` (200 por defecto). Se pueden marcar y convertir hasta `MAX_PLAYLIST_ITEMS` (25) a la vez.
 2. `POST /batches` con `{ list_id, video_ids, format, quality, normalize }` → un trabajo por video, en la cola `lotes`.
 3. `GET /batches/{id}` → el avance de cada video; cada uno se descarga con `GET /jobs/{id}/file`.
 4. `POST /batches/{id}/zip` → cuando todos terminaron, junta los archivos listos en un ZIP (se descarga igual, como un trabajo).

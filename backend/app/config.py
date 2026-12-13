@@ -44,8 +44,10 @@ class Settings(BaseSettings):
     rate_limit_batches: int = 3  # listas convertidas por ventana
     max_active_jobs_per_ip: int = 2  # conversiones en curso a la vez (una lista cuenta como una)
 
-    # Máximo de videos que se muestran y se pueden convertir de una lista de reproducción
+    # Listas de reproducción: se muestran hasta MAX_PLAYLIST_LISTING videos y se pueden
+    # marcar y convertir hasta MAX_PLAYLIST_ITEMS de una vez
     max_playlist_items: int = 25
+    max_playlist_listing: int = 200
 
     # En .env se escribe como JSON: CORS_ORIGINS=["http://localhost:5173"]
     cors_origins: list[str] = ["http://localhost:5173"]

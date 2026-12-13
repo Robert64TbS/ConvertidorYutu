@@ -1,7 +1,15 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { getLimits, type VideoInfo } from '../api/info'
 import { getPlaylist, type Playlist } from '../api/playlists'
-import { selectableIds, toggleId, unavailableReason } from '../utils/playlist'
+import {
+  firstIds,
+  selectAllLabel,
+  selectableIds,
+  selectionCountText,
+  selectionLimit,
+  toggleId,
+  unavailableReason,
+} from '../utils/playlist'
 import { formatDuration, playlistIdFrom, videoIdFrom } from '../utils/youtube'
 
 const DEBOUNCE_MS = 450
@@ -30,6 +38,8 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
   const loading = ref(false)
   const error = ref<string | null>(null)
   const selected = ref<string[]>([])
+  /** Aviso al intentar marcar uno más de los permitidos */
+  const limitNotice = ref<string | null>(null)
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let controller: AbortController | undefined
@@ -42,6 +52,7 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
     error.value = null
     loading.value = false
     selected.value = []
+    limitNotice.value = null
   }
 
   async function load(target: string) {
@@ -52,8 +63,8 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
       const [data, limits] = await Promise.all([getPlaylist(target, current.signal), getLimits()])
       if (current.signal.aborted) return
       playlist.value = data
-      // Todo lo que se puede convertir queda marcado; se desmarca lo que no se quiere
-      selected.value = selectableIds(data.items)
+      // Se marca todo lo que se puede convertir, hasta el tope por lista; se desmarca lo que no se quiere
+      selected.value = firstIds(selectableIds(data.items), data.max_items)
       const first = data.items.find((item) => item.available)
       info.value = {
         id: data.id,
@@ -95,9 +106,12 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
 
   const order = computed(() => playlist.value?.items.map((item) => item.id) ?? [])
   const selectable = computed(() => selectableIds(playlist.value?.items ?? []))
-  const allSelected = computed(
-    () => selectable.value.length > 0 && selectable.value.every((id) => selected.value.includes(id)),
-  )
+  /** Cuántos se pueden marcar y convertir de una vez */
+  const maxItems = computed(() => playlist.value?.max_items ?? 0)
+  const limit = computed(() => selectionLimit(selectable.value.length, maxItems.value))
+  const allSelected = computed(() => limit.value > 0 && selected.value.length >= limit.value)
+  /** La lista tiene más videos convertibles de los que caben en un lote */
+  const overLimit = computed(() => selectable.value.length > maxItems.value)
   const maxMinutes = computed(() => Math.floor((playlist.value?.max_duration ?? 0) / 60))
 
   const items = computed(() =>
@@ -107,23 +121,36 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
       durationText: formatDuration(item.duration),
       reason: unavailableReason(item, maxMinutes.value),
       selected: selected.value.includes(item.id),
+      // Se puede marcar, pero ya se llegó al tope: hay que quitar otro primero
+      locked: allSelected.value && overLimit.value && !selected.value.includes(item.id),
     })),
   )
 
-  /** "Mostramos los primeros 25 de 40 videos." */
+  /** "La lista tiene 500 videos. Mostramos los primeros 200." */
   const truncatedText = computed(() => {
     const data = playlist.value
     if (!data?.truncated) return null
-    return `La lista tiene ${data.total} videos. Mostramos los primeros ${data.max_items}: es lo máximo que se puede convertir de una vez.`
+    return `La lista tiene ${data.total} videos. Mostramos los primeros ${data.max_listed}.`
   })
+
+  /** Explica el tope cuando la lista tiene más videos de los que se pueden convertir juntos */
+  const limitText = computed(() =>
+    overLimit.value
+      ? `Puedes convertir hasta ${maxItems.value} videos a la vez. Elige cuáles: vienen marcados los primeros ${maxItems.value}.`
+      : null,
+  )
 
   function toggle(id: string) {
     if (!selectable.value.includes(id)) return
-    selected.value = toggleId(selected.value, id, order.value)
+    const next = toggleId(selected.value, id, order.value, maxItems.value)
+    limitNotice.value =
+      next === selected.value ? `Ya marcaste ${maxItems.value}, el máximo por lista. Quita uno para marcar otro.` : null
+    selected.value = next
   }
 
   function toggleAll() {
-    selected.value = allSelected.value ? [] : [...selectable.value]
+    limitNotice.value = null
+    selected.value = allSelected.value ? [] : firstIds(selectable.value, maxItems.value)
   }
 
   return {
@@ -140,7 +167,11 @@ export function usePlaylist(text: Ref<string>, enabled: Ref<boolean>) {
     selectedCount: computed(() => selected.value.length),
     selectableCount: computed(() => selectable.value.length),
     allSelected,
+    countText: computed(() => selectionCountText(selected.value.length, selectable.value.length, maxItems.value)),
+    selectAllText: computed(() => selectAllLabel(selected.value.length, selectable.value.length, maxItems.value)),
     truncatedText,
+    limitText,
+    limitNotice,
     toggle,
     toggleAll,
     showList: () => (wantsList.value = true),

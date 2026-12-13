@@ -20,9 +20,7 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
           <ListVideo class="size-5 shrink-0 text-[#3dff7a]" />
           <span class="truncate font-lcd text-2xl text-white">{{ c.list.playlist.title }}</span>
         </p>
-        <span class="lcd-text font-lcd text-2xl tabular-nums" aria-live="polite">
-          {{ c.list.selectedCount }}/{{ c.list.selectableCount }} marcados
-        </span>
+        <span class="lcd-text font-lcd text-2xl tabular-nums" aria-live="polite">{{ c.list.countText }}</span>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -32,7 +30,7 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
           :disabled="c.busy || !c.list.selectableCount"
           @click="c.list.toggleAll"
         >
-          {{ c.list.allSelected ? 'Quitar todos' : 'Seleccionar todos' }}
+          {{ c.list.selectAllText }}
         </button>
         <button
           v-if="c.list.cameFromVideo"
@@ -45,6 +43,16 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
         </button>
       </div>
 
+      <p v-if="c.list.limitText" :class="help">{{ c.list.limitText }}</p>
+      <p
+        v-if="c.list.limitNotice"
+        class="flex gap-2 border-2 border-[#7a5a1f] bg-[#2a200c] p-2 text-[#ffe2a8]"
+        role="status"
+      >
+        <CircleAlert class="mt-0.5 size-5 shrink-0" />
+        {{ c.list.limitNotice }}
+      </p>
+
       <ul class="retro-inset flex max-h-[26rem] flex-col overflow-y-auto p-1" aria-label="Videos de la lista">
         <li v-for="item in c.list.items" :key="item.id">
           <button
@@ -53,7 +61,15 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
             :aria-checked="item.selected"
             :disabled="!!item.reason || c.busy"
             class="flex min-h-12 w-full items-center gap-3 px-2 py-1.5 text-left font-lcd text-xl outline-none focus-visible:ring-2 focus-visible:ring-[#ffd84a] disabled:cursor-not-allowed"
-            :class="item.selected ? 'bg-[#2a5bd7] text-white' : item.reason ? 'text-[#4d6b57]' : 'lcd-text hover:bg-[#0f2a17]'"
+            :class="
+              item.selected
+                ? 'bg-[#2a5bd7] text-white'
+                : item.reason
+                  ? 'text-[#4d6b57]'
+                  : item.locked
+                    ? 'text-[#8fb39a] hover:bg-[#0f2a17]'
+                    : 'lcd-text hover:bg-[#0f2a17]'
+            "
             @click="c.list.toggle(item.id)"
           >
             <!-- Luz: encendida si el video está marcado -->

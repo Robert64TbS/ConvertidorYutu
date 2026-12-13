@@ -69,7 +69,7 @@ cd frontend; npm run build         # Type-check + build
 - **yt-dlp solo se usa desde `services/downloader.py`.** Las rutas y las tareas no lo importan directamente.
 - **Nunca construyas comandos de shell con la URL del usuario.** Se usa yt-dlp como librería; si alguna vez hace falta un subproceso, los argumentos van en lista, sin `shell=True`.
 - **Valida el host** con `is_youtube_url` antes de encolar. Un trabajo de video suelto nunca baja una lista (`noplaylist: True`).
-- **Listas de reproducción** van aparte: `GET /playlist` las lee con `extract_flat` (hasta `MAX_PLAYLIST_ITEMS`) y `POST /batches` pone un `convert` por video en la cola `lotes` (`BATCH_QUEUE_NAME`), que el worker atiende después de `conversions`. Lee el `list=` con `playlist_id` **antes** de `canonical_url`, que lo quita. Un lote cuenta como una sola conversión en curso, y en una lista no hay recorte, etiquetas ni "Solo la canción".
+- **Listas de reproducción** van aparte: `GET /playlist` las lee con `extract_flat` (muestra hasta `MAX_PLAYLIST_LISTING`; se convierten hasta `MAX_PLAYLIST_ITEMS` por lote) y `POST /batches` pone un `convert` por video en la cola `lotes` (`BATCH_QUEUE_NAME`), que el worker atiende después de `conversions`. Lee el `list=` con `playlist_id` **antes** de `canonical_url`, que lo quita. Un lote cuenta como una sola conversión en curso, y en una lista no hay recorte, etiquetas ni "Solo la canción".
 - Cada trabajo escribe solo en `downloads/<job_id>/`. Al servir un archivo, comprueba que esté dentro de `DOWNLOADS_DIR`.
 - Los mensajes de error que ve el usuario se guardan en `job.meta["error"]`, en español y sin detalles internos.
 - El frontend llama a la API vía `/api/*` (proxy de Vite). No hardcodees `localhost:8000` en componentes.
