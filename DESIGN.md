@@ -72,6 +72,15 @@ Automático según el sistema, con un botón sol/luna en la cabecera. La elecci�
 - Sin enlace, la vista previa ofrece **Probar con un video de ejemplo** (Big Buck Bunny, licencia CC BY).
 - La vista previa muestra la duración sobre la miniatura y la insignia **CC** si el video tiene licencia Creative Commons.
 
+## Listas de reproducción
+
+- Un enlace de lista (`playlist?list=…`) muestra la lista en lugar de la vista previa: título, canal, cuántos videos están marcados, **Seleccionar todos / Quitar todos** y una fila por video (casilla, número, miniatura, título y duración). Todo lo que se puede convertir viene marcado.
+- Los videos privados, borrados o más largos que el máximo se ven apagados, sin casilla y con el motivo ("No disponible", "Dura más de 30 min").
+- Un enlace de **un video que está en una lista** convierte ese video y ofrece, en un aviso como el del `?t=`, **Ver la lista**. Desde la lista se puede volver con **Solo el video del enlace**. Los Mix automáticos de YouTube no se ofrecen.
+- Formato y calidad se eligen una vez para todos; el recorte, el nombre de la canción y "Solo la canción" no aparecen. El botón dice cuántos: **Convertir 8 videos**.
+- Paso 3: avance total ("Convirtiendo 3 de 8…") y una fila por video con su estado y porcentaje, y **Descargar** apenas cada uno termina. Al final, con dos o más listos, el botón de acento es **Descargar todo en un ZIP** (en el celular, en la barra fija). Los videos que fallan muestran su error en la fila, sin frenar a los demás.
+- Retro: la lista va en su propia ventana, con filas tipo playlist; la fila marcada en azul `#2a5bd7` y una luz verde encendida.
+
 ## Opciones extra (paso 2)
 
 Aparecen solo cuando aplican, debajo del formato y la parte:

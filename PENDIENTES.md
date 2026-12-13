@@ -41,7 +41,7 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [ ] Recorte: si un video no tiene audio M4A, se usa WebM y el fragmento podría empezar en 0:00. Si pasa, cortar después de descargar con FFmpeg.
 - [ ] Recorte: el porcentaje de descarga puede no mostrarse con recorte (FFmpeg no siempre informa el tamaño total); la etapa sí se muestra
 - [x] Formato M4A sin volver a comprimir (2026-12-13). Siguen pendientes OPUS, WAV y WEBM.
-- [ ] Descarga de playlists completas en un ZIP (con límite de videos)
+- [x] Listas de reproducción (2026-12-13): se muestran todos los videos (hasta `MAX_PLAYLIST_ITEMS`, 25 por defecto) con casillas y "Seleccionar todos"; un trabajo por video en la cola `lotes` con progreso por video, descarga de cada uno y ZIP con todos. En las dos skins.
 - [x] Historial local de conversiones (localStorage, hasta 10) (2026-12-13)
 - [ ] Cola múltiple: pegar varios enlaces a la vez
 
@@ -62,6 +62,9 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] Frontend (las dos skins): nuevo diseño del prototipo, botón Pegar, video de ejemplo, oferta del `?t=`, capítulos, extras, progreso con etapa y título de la pestaña, retomar al recargar, reintentos con aviso de conexión, vista previa del resultado, historial, preferencias recordadas, barra fija en el celular, zoom del recorte.
 - [x] Pruebas: `tests/test_mejoras.py` (backend) y Vitest para `src/utils` (frontend).
 - [x] `pytest` (104 pruebas), `npm test` (36) y `npm run build` en verde (2026-12-13)
+- [x] Listas de reproducción: `tests/test_playlists.py` y `utils/__tests__/playlist.test.ts`; `pytest` (134), `npm test` (50) y `npm run build` en verde (2026-12-13)
+- [ ] Probar una lista real: que `extract_flat` traiga la duración de cada video (si no, la fila sale sin duración y el límite se revisa al convertir) y cómo se ven los videos privados
+- [ ] Listas: el ZIP vuelve a copiar los archivos, así que una lista larga en MP4 ocupa el doble de disco mientras no venza
 - [ ] Probar en el navegador con YouTube real, en las dos skins y en un celular
 - [x] `package-lock.json` incluye Vitest (2026-12-13). Se generó con npm 10, que no escribe el campo `libc`; npm 11 lo vuelve a poner al instalar.
 - [ ] Revisar con la persona: el enlace del video de ejemplo (`aqz-KE-bpKQ`) y que el healthcheck de la API marque "no saludable" cuando no hay worker.

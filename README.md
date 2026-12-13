@@ -41,7 +41,7 @@ cd frontend; npm test                # frontend (Vitest)
 
 - `REDIS_PASSWORD`: contraseña de Redis (Docker Compose la pasa a Redis y a `REDIS_URL`).
 - `FORWARDED_ALLOW_IPS`: desde qué IPs se confía en `X-Forwarded-For` (por defecto `*`, solo para local).
-- En `backend/.env`: `MAX_FILESIZE_MB`, `MAX_UPLOAD_MB`, `INFO_CACHE_SECONDS`, `NETWORK_RETRY_SECONDS`, `SPONSORBLOCK_API`. Ver `backend/.env.example`.
+- En `backend/.env`: `MAX_FILESIZE_MB`, `MAX_UPLOAD_MB`, `INFO_CACHE_SECONDS`, `NETWORK_RETRY_SECONDS`, `SPONSORBLOCK_API`, `MAX_PLAYLIST_ITEMS`, `RATE_LIMIT_BATCHES`. Ver `backend/.env.example`.
 - `GET /health` responde `degraded` si no hay ningún worker y 503 si Redis no responde.
 
 ## Flujo
@@ -51,6 +51,13 @@ cd frontend; npm test                # frontend (Vitest)
 3. `GET /jobs/{id}/file` → descarga el archivo cuando está listo (acepta descargas por partes, para escucharlo antes).
 
 Además: `GET /info?url=` (vista previa con capítulos, licencia y si tiene marcas de partes sin música), `POST /uploads` (archivo propio, multipart) y `GET /limits` (máximos que muestra la interfaz).
+
+Listas de reproducción:
+
+1. `GET /playlist?url=` → los videos de la lista (título, duración, miniatura, si se pueden convertir), hasta `MAX_PLAYLIST_ITEMS` (25 por defecto).
+2. `POST /batches` con `{ list_id, video_ids, format, quality, normalize }` → un trabajo por video, en la cola `lotes`.
+3. `GET /batches/{id}` → el avance de cada video; cada uno se descarga con `GET /jobs/{id}/file`.
+4. `POST /batches/{id}/zip` → cuando todos terminaron, junta los archivos listos en un ZIP (se descarga igual, como un trabajo).
 
 ## Aviso
 
