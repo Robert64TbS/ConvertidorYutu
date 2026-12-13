@@ -70,7 +70,8 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] **Listas sin videos** (2026-12-13): la lista salía con título y canal pero "0 videos". Causa: `sanitize_info(remove_private_keys=True)` de yt-dlp borra `entries`. Ahora se guarda una copia chica de la lista con sus videos, la caché usa clave nueva (`playlist:v2:`) y una lista sin videos muestra un error claro. Las pruebas usan el `sanitize_info` real de yt-dlp para no volver a esconderlo.
 - [x] **Videos de hasta 60 min** (2026-12-13): `MAX_DURATION_SECONDS=3600`; para que alcance un MP4 de 1 h en 1080p, `JOB_TIMEOUT_SECONDS=1800` y `MAX_FILESIZE_MB=1500`.
 - [ ] Con videos de 1 h, una lista de 25 en MP4 puede ocupar decenas de GB (más el ZIP) y tarda porque hay un solo worker que convierte de uno en uno: revisar el disco del servidor o bajar `MAX_PLAYLIST_ITEMS` para MP4
-- [x] **README para portafolio** (2026-12-13): qué hace, stack, inicio rápido y aviso de uso personal. Descripción y temas del repo en GitHub.
+- [x] **README para portafolio** (2026-12-13): qué hace, stack, inicio rápido y aviso de uso personal.
+- [ ] Poner en GitHub la descripción y los temas del repo (fastapi, vue, yt-dlp, ffmpeg, redis, rq, tailwindcss, typescript, docker-compose): se hace a mano en la página del repo
 - [ ] Agregar las capturas al README: `docs/capturas/clasica.png`, `retro.png` y `demo.gif` (ver `docs/capturas/LEEME.md`)
 - [ ] Decidir licencia (por ejemplo MIT) y si el repo se renombra
 - [ ] Probar con una lista real de más de 25 videos en las dos skins
