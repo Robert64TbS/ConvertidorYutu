@@ -22,20 +22,31 @@ Para cualquier persona, **incluidas las que usan poco la tecnología**. Si algo 
 
 ## Color
 
-| Uso | Claro | Oscuro |
-|---|---|---|
-| Fondo de página | `slate-50` | `slate-950` |
-| Superficie (tarjetas) | `white` | `slate-900` |
-| Borde | `slate-200` | `slate-800` |
-| Texto principal | `slate-900` | `slate-100` |
-| Texto secundario | `slate-600` | `slate-400` |
-| **Acento** (botón principal, selección, progreso) | `indigo-600` | `indigo-600` (botón) / `indigo-400` (texto y bordes) |
-| Error | `red-700` sobre `red-50` | `red-300` sobre `red-950` |
-| Éxito | `emerald-700` | `emerald-400` |
+La skin clásica usa una paleta por **roles**. Cada rol es una variable CSS (`--c-*`) con su valor claro y oscuro, definida en `src/style.css`, y Tailwind la expone como color: `bg-superficie`, `text-texto-suave`, `bg-primario`, etc. En los componentes no se escriben colores sueltos (`slate-600`, `indigo-700`…) ni pares `dark:`: el rol ya cambia solo con el tema.
 
-- El acento se usa **solo** en el botón principal, la opción seleccionada, la barra de progreso y el número del paso activo.
-- El texto blanco va siempre sobre `indigo-600` o más oscuro (el contraste de `indigo-500` con blanco no llega a AA).
-- Contraste mínimo WCAG AA en ambos temas. Foco de teclado siempre visible (`ring-2 ring-indigo-500`).
+| Rol (clase) | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `fondo` | `#F8FAFC` | `#0B1020` | Fondo de página |
+| `superficie` | `#FFFFFF` | `#151B2E` | Tarjetas, paneles, campos |
+| `sutil` | `#F1F5F9` | `#1E2640` | Rellenos suaves (pestañas, etiquetas, hover) |
+| `pista` | `#E2E8F0` | `#2A3350` | Barras de progreso vacías, esqueletos, botón apagado |
+| `texto` | `#0F172A` | `#E6E9F2` | Texto principal |
+| `texto-suave` | `#475569` | `#A3ACC2` | Texto secundario e íconos |
+| `borde` / `borde-fuerte` | `#E2E8F0` / `#CBD5E1` | `#2A3350` / `#3B4668` | Bordes de tarjetas / de campos y botones |
+| **`primario`** | `#4F46E5` | `#818CF8` | Botón principal, selección, progreso, foco |
+| `sobre-primario` | `#FFFFFF` | `#0B1020` | Texto sobre el primario |
+| `primario-suave` / `primario-texto` | `#EEF2FF` / `#4338CA` | `#1F2552` / `#A5B4FC` | Opción elegida, avisos de lista, enlaces |
+| **`exito`** (teal) | `#0F766E` | `#2DD4BF` | "Listo", botón Descargar, pasos hechos |
+| `sobre-exito` | `#FFFFFF` | `#0B1020` | Texto sobre el botón Descargar |
+| `aviso` / `aviso-texto` sobre `aviso-suave` | `#F59E0B` / `#92400E` sobre `#FFFBEB` | `#FBBF24` / `#FCD34D` sobre `#2E2410` | Avisos (Mix, límite de la lista, duración) |
+| `error` / `error-texto` sobre `error-suave` | `#DC2626` / `#B91C1C` sobre `#FEF2F2` | `#F87171` / `#FCA5A5` sobre `#331820` | Errores y campos inválidos |
+
+- El primario se usa **solo** en el botón principal (Convertir), la opción seleccionada, la barra de progreso y el número del paso activo. **Descargar** va en teal, para que no compita con Convertir.
+- En oscuro el primario y el teal son claros, así que el texto encima va oscuro (`#0B1020`), no blanco.
+- El teal del botón en claro es `#0F766E`, no `#0D9488`: con `#0D9488` el texto blanco queda en 3,7:1 y no llega a AA.
+- El ámbar `#F59E0B` no se usa como texto (no se lee sobre blanco); el texto de los avisos usa `aviso-texto`.
+- Contraste WCAG AA comprobado en ambos temas: texto secundario 7,6:1 (claro) y 7,5:1 (oscuro) sobre la superficie; texto sobre el primario 6,3:1 y 6,4:1; texto sobre el teal 5,5:1 y 10,2:1. Foco de teclado siempre visible (`ring-2 ring-primario`).
+- La skin retro tiene sus propios colores y no usa estos roles.
 
 ## Tema
 

@@ -34,13 +34,13 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <label
-    class="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-indigo-500 has-[input:focus-visible]:ring-offset-2 dark:has-[input:focus-visible]:ring-offset-slate-900"
+    class="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center transition-colors has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-primario has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-superficie"
     :class="[
       dragging
-        ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/60'
+        ? 'border-primario bg-primario-suave'
         : invalid
-          ? 'border-red-400 dark:border-red-700'
-          : 'border-slate-300 hover:border-slate-400 dark:border-slate-700',
+          ? 'border-error'
+          : 'border-borde-fuerte hover:border-texto-suave',
       { 'pointer-events-none opacity-60': disabled },
     ]"
     @dragover.prevent="dragging = true"
@@ -56,10 +56,10 @@ defineExpose({ focus: () => input.value?.focus() })
       aria-describedby="archivo-ayuda"
       @change="onChange"
     />
-    <AppIcon :name="file ? 'archivo' : 'subir'" class="size-7 text-slate-500" />
+    <AppIcon :name="file ? 'archivo' : 'subir'" class="size-7 text-texto-suave" />
     <span v-if="file" class="font-semibold break-all">{{ file.name }}</span>
     <span v-else class="font-semibold">Toca para elegir un archivo o suéltalo aquí</span>
-    <span id="archivo-ayuda" class="text-sm text-slate-600 dark:text-slate-400">
+    <span id="archivo-ayuda" class="text-sm text-texto-suave">
       {{ file ? 'Toca para cambiarlo.' : 'Audio o video: MP3, M4A, WAV, MP4, MOV, MKV o WebM.' }}
       <template v-if="maxMb"> Hasta {{ maxMb }} MB.</template>
     </span>

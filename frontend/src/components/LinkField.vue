@@ -22,7 +22,7 @@ defineExpose({ focus: () => input.value?.focus() })
     <label for="enlace" class="sr-only">Enlace del video de YouTube</label>
     <AppIcon
       name="link"
-      class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400"
+      class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-texto-suave"
     />
     <input
       id="enlace"
@@ -37,17 +37,17 @@ defineExpose({ focus: () => input.value?.focus() })
       :disabled="disabled"
       :aria-invalid="invalid || undefined"
       aria-describedby="enlace-ayuda"
-      class="h-14 w-full rounded-xl border bg-white pr-14 pl-12 text-base text-slate-900 placeholder:text-slate-400 disabled:opacity-60 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+      class="h-14 w-full rounded-xl border bg-superficie pr-14 pl-12 text-base text-texto placeholder:text-texto-suave disabled:opacity-60"
       :class="
         invalid
-          ? 'border-red-400 dark:border-red-700'
-          : 'border-slate-300 focus:border-indigo-500 dark:border-slate-700 dark:focus:border-indigo-400'
+          ? 'border-error'
+          : 'border-borde-fuerte focus:border-primario'
       "
     />
     <button
       v-if="model && !disabled"
       type="button"
-      class="absolute top-1/2 right-2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-300"
+      class="absolute top-1/2 right-2 flex size-10 -translate-y-1/2 items-center justify-center rounded-lg text-texto-suave hover:bg-sutil hover:text-texto"
       aria-label="Borrar enlace"
       title="Borrar enlace"
       @click="clear"
@@ -59,7 +59,7 @@ defineExpose({ focus: () => input.value?.focus() })
   <button
     v-if="canPaste"
     type="button"
-    class="inline-flex h-14 shrink-0 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950"
+    class="inline-flex h-14 shrink-0 items-center gap-2 rounded-xl border border-primario-borde bg-primario-suave px-4 font-semibold text-primario-texto hover:bg-primario-suave-hover disabled:opacity-50"
     :disabled="disabled"
     @click="emit('paste')"
   >

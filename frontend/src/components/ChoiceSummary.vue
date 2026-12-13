@@ -7,12 +7,12 @@ const c = useConverterState()
 
 <template>
   <div v-if="c.summary.length && !c.busy && !c.finished && !c.batch" class="flex flex-col gap-2">
-    <p class="text-sm font-medium text-slate-600 dark:text-slate-400">Vas a guardar</p>
+    <p class="text-sm font-medium text-texto-suave">Vas a guardar</p>
     <ul class="flex flex-wrap gap-2" aria-label="Lo que elegiste">
       <li
         v-for="item in c.summary"
         :key="item"
-        class="rounded-lg bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+        class="rounded-lg bg-sutil px-2.5 py-1 text-sm font-medium text-texto"
       >
         {{ item }}
       </li>

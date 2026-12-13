@@ -12,7 +12,7 @@ const container = ref<HTMLElement>()
 const p = useClipPlayer(container)
 
 const secondary =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-3 font-semibold text-slate-800 hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-600 dark:focus-visible:ring-offset-slate-900'
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-borde bg-superficie px-3 font-semibold text-texto hover:border-borde-fuerte focus-visible:ring-2 focus-visible:ring-primario focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:ring-offset-superficie'
 </script>
 
 <template>
@@ -38,7 +38,7 @@ const secondary =
     <p
       v-if="p.problem.value"
       role="alert"
-      class="flex gap-3 rounded-xl bg-amber-50 p-4 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+      class="flex gap-3 rounded-xl bg-aviso-suave p-4 text-aviso-texto"
     >
       <AppIcon name="alert" class="mt-0.5 size-5 shrink-0" />
       <span v-if="p.problem.value === 'bloqueado'">
@@ -52,7 +52,7 @@ const secondary =
     </p>
 
     <template v-else>
-      <p class="text-sm text-slate-600 dark:text-slate-400">
+      <p class="text-sm text-texto-suave">
         Dale a <strong>Reproducir</strong> y toca <strong>Empezar aquí</strong> y <strong>Terminar aquí</strong> en
         los momentos que quieras. También puedes mover los círculos de la barra.
       </p>
@@ -69,13 +69,13 @@ const secondary =
           aria-label="Parte del video"
           class="relative flex h-12 w-full touch-none items-center select-none data-[disabled]:opacity-50"
         >
-          <SliderTrack class="relative h-2 grow rounded-full bg-slate-200 dark:bg-slate-700">
-            <SliderRange class="absolute h-full rounded-full bg-indigo-600 dark:bg-indigo-400" />
+          <SliderTrack class="relative h-2 grow rounded-full bg-pista">
+            <SliderRange class="absolute h-full rounded-full bg-primario" />
           </SliderTrack>
           <!-- Momento actual del video -->
           <span
             v-if="p.duration.value"
-            class="pointer-events-none absolute top-1/2 h-5 w-0.5 -translate-y-1/2 bg-slate-900 dark:bg-white"
+            class="pointer-events-none absolute top-1/2 h-5 w-0.5 -translate-y-1/2 bg-texto"
             v-show="p.currentTime.value >= p.sliderMin.value && p.currentTime.value <= p.sliderMax.value"
             :style="{
               left: `${((p.currentTime.value - p.sliderMin.value) / Math.max(1, p.sliderMax.value - p.sliderMin.value)) * 100}%`,
@@ -87,23 +87,23 @@ const secondary =
             :key="label"
             :aria-label="label"
             :aria-valuetext="formatClock(p.range.value[i] ?? 0)"
-            class="block size-7 cursor-grab rounded-full border-4 border-indigo-600 bg-white shadow focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none active:cursor-grabbing dark:border-indigo-400 dark:focus-visible:ring-offset-slate-900"
+            class="block size-7 cursor-grab rounded-full border-4 border-primario bg-white shadow focus-visible:ring-2 focus-visible:ring-primario focus-visible:ring-offset-2 focus-visible:outline-none active:cursor-grabbing focus-visible:ring-offset-superficie"
           />
         </SliderRoot>
-        <div class="flex justify-between text-sm text-slate-600 tabular-nums dark:text-slate-400">
+        <div class="flex justify-between text-sm text-texto-suave tabular-nums">
           <span>Desde {{ formatClock(p.range.value[0] ?? 0) }}</span>
           <span>Vas en {{ p.currentText.value }}</span>
           <span>Hasta {{ formatClock(p.range.value[1] ?? 0) }}</span>
         </div>
         <!-- Videos largos: acercar la barra alrededor de la parte para ajustar al segundo -->
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-sm text-slate-600 max-sm:hidden dark:text-slate-400">
+          <p class="text-sm text-texto-suave max-sm:hidden">
             Flechas: mover 1 segundo · Shift + flechas: 10 segundos
           </p>
           <button
             v-if="p.canZoom.value"
             type="button"
-            class="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950"
+            class="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-medium text-primario-texto hover:bg-primario-suave"
             :aria-pressed="p.zoomed.value"
             @click="p.toggleZoom"
           >

@@ -8,27 +8,27 @@ const c = useConverterState()
 
 const anySwitch = computed(() => c.canOnlyMusic || c.canNormalize || c.canFade || c.canSplitChapters)
 const inputClass =
-  'h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 focus:border-indigo-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-indigo-400'
+  'h-12 w-full rounded-xl border border-borde-fuerte bg-superficie px-4 text-base text-texto focus:border-primario disabled:opacity-60'
 </script>
 
 <template>
   <div v-if="c.hasInfo && (c.canEditTags || anySwitch)" class="flex flex-col gap-3">
-    <h3 class="font-semibold text-slate-900 dark:text-slate-100">Ajustes opcionales</h3>
+    <h3 class="font-semibold text-texto">Ajustes opcionales</h3>
     <!-- Título y artista: se guardan en el archivo y en su nombre -->
-    <details v-if="c.canEditTags" class="group rounded-xl border border-slate-200 dark:border-slate-800">
+    <details v-if="c.canEditTags" class="group rounded-xl border border-borde">
       <summary
-        class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-medium text-slate-800 dark:text-slate-200"
+        class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 font-medium text-texto"
       >
-        <span>Nombre de la canción: <span class="font-normal text-slate-600 dark:text-slate-400">{{ [c.tagArtist, c.tagTitle].filter(Boolean).join(' - ') }}</span></span>
-        <span class="text-sm text-indigo-700 group-open:hidden dark:text-indigo-300">Cambiar</span>
+        <span>Nombre de la canción: <span class="font-normal text-texto-suave">{{ [c.tagArtist, c.tagTitle].filter(Boolean).join(' - ') }}</span></span>
+        <span class="text-sm text-primario-texto group-open:hidden">Cambiar</span>
       </summary>
       <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
         <label class="flex flex-col gap-1">
-          <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Título</span>
+          <span class="text-sm font-medium text-texto">Título</span>
           <input v-model="c.tagTitle" type="text" maxlength="200" :disabled="c.busy" :class="inputClass" />
         </label>
         <label class="flex flex-col gap-1">
-          <span class="text-sm font-medium text-slate-800 dark:text-slate-200">Artista</span>
+          <span class="text-sm font-medium text-texto">Artista</span>
           <input v-model="c.tagArtist" type="text" maxlength="200" :disabled="c.busy" :class="inputClass" />
         </label>
       </div>
