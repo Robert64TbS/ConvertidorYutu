@@ -61,8 +61,9 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] Docker Compose: healthchecks, `restart: unless-stopped`, contraseña opcional de Redis, `FORWARDED_ALLOW_IPS` configurable.
 - [x] Frontend (las dos skins): nuevo diseño del prototipo, botón Pegar, video de ejemplo, oferta del `?t=`, capítulos, extras, progreso con etapa y título de la pestaña, retomar al recargar, reintentos con aviso de conexión, vista previa del resultado, historial, preferencias recordadas, barra fija en el celular, zoom del recorte.
 - [x] Pruebas: `tests/test_mejoras.py` (backend) y Vitest para `src/utils` (frontend).
-- [ ] Correr `pytest`, `npm test` y `npm run build` con las dependencias instaladas (no se pudieron correr al escribir el código) y probar con YouTube real.
-- [ ] `package-lock.json` no incluye Vitest todavía: se agrega solo al correr `npm install`.
+- [x] `pytest` (104 pruebas), `npm test` (36) y `npm run build` en verde (2026-12-13)
+- [ ] Probar en el navegador con YouTube real, en las dos skins y en un celular
+- [x] `package-lock.json` incluye Vitest (2026-12-13). Se generó con npm 10, que no escribe el campo `libc`; npm 11 lo vuelve a poner al instalar.
 - [ ] Revisar con la persona: el enlace del video de ejemplo (`aqz-KE-bpKQ`) y que el healthcheck de la API marque "no saludable" cuando no hay worker.
 - Decisiones: se quitó 320 kbps (YouTube guarda el audio a ~160 kbps); el `?t=` del enlace se ofrece y no se aplica solo; "Solo la canción" y "Un archivo por capítulo" solo con el video completo; el fundido solo con una parte elegida.
 - [ ] Actualización automática de yt-dlp (imagen semanal o comprobación al arrancar)
