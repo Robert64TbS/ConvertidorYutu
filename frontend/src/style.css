@@ -7,6 +7,108 @@
   --font-lcd: "VT323", ui-monospace, "Cascadia Mono", monospace;
 }
 
+/* ---------- Paleta de la skin clásica (ver DESIGN.md) ----------
+   Cada color es un rol, con su valor claro y oscuro. Las clases usan el rol
+   (bg-superficie, text-texto-suave, bg-primario…), nunca el color suelto. */
+
+:root {
+  --c-fondo: #f8fafc;
+  --c-superficie: #ffffff;
+  --c-sutil: #f1f5f9;
+  --c-pista: #e2e8f0;
+  --c-texto: #0f172a;
+  --c-texto-suave: #475569;
+  --c-borde: #e2e8f0;
+  --c-borde-fuerte: #cbd5e1;
+
+  --c-primario: #4f46e5;
+  --c-primario-hover: #4338ca;
+  --c-sobre-primario: #ffffff;
+  --c-primario-suave: #eef2ff;
+  --c-primario-suave-hover: #e0e7ff;
+  --c-primario-texto: #4338ca;
+  --c-primario-borde: #c7d2fe;
+
+  /* Teal: listo y descargar. El botón usa #0f766e: con #0d9488 el texto blanco no llega a AA */
+  --c-exito: #0f766e;
+  --c-exito-hover: #115e59;
+  --c-sobre-exito: #ffffff;
+  --c-exito-suave: #f0fdfa;
+  --c-exito-texto: #0f766e;
+
+  /* Ámbar: avisos. Como texto se usa el tono oscuro (el #f59e0b no se lee sobre blanco) */
+  --c-aviso: #f59e0b;
+  --c-aviso-suave: #fffbeb;
+  --c-aviso-texto: #92400e;
+
+  --c-error: #dc2626;
+  --c-error-suave: #fef2f2;
+  --c-error-texto: #b91c1c;
+}
+
+.dark {
+  --c-fondo: #0b1020;
+  --c-superficie: #151b2e;
+  --c-sutil: #1e2640;
+  --c-pista: #2a3350;
+  --c-texto: #e6e9f2;
+  --c-texto-suave: #a3acc2;
+  --c-borde: #2a3350;
+  --c-borde-fuerte: #3b4668;
+
+  /* En oscuro el primario es claro, así que el texto encima va oscuro */
+  --c-primario: #818cf8;
+  --c-primario-hover: #a5b4fc;
+  --c-sobre-primario: #0b1020;
+  --c-primario-suave: #1f2552;
+  --c-primario-suave-hover: #283070;
+  --c-primario-texto: #a5b4fc;
+  --c-primario-borde: #3d468f;
+
+  --c-exito: #2dd4bf;
+  --c-exito-hover: #5eead4;
+  --c-sobre-exito: #0b1020;
+  --c-exito-suave: #0f2e33;
+  --c-exito-texto: #2dd4bf;
+
+  --c-aviso: #fbbf24;
+  --c-aviso-suave: #2e2410;
+  --c-aviso-texto: #fcd34d;
+
+  --c-error: #f87171;
+  --c-error-suave: #331820;
+  --c-error-texto: #fca5a5;
+}
+
+@theme inline {
+  --color-fondo: var(--c-fondo);
+  --color-superficie: var(--c-superficie);
+  --color-sutil: var(--c-sutil);
+  --color-pista: var(--c-pista);
+  --color-texto: var(--c-texto);
+  --color-texto-suave: var(--c-texto-suave);
+  --color-borde: var(--c-borde);
+  --color-borde-fuerte: var(--c-borde-fuerte);
+  --color-primario: var(--c-primario);
+  --color-primario-hover: var(--c-primario-hover);
+  --color-sobre-primario: var(--c-sobre-primario);
+  --color-primario-suave: var(--c-primario-suave);
+  --color-primario-suave-hover: var(--c-primario-suave-hover);
+  --color-primario-texto: var(--c-primario-texto);
+  --color-primario-borde: var(--c-primario-borde);
+  --color-exito: var(--c-exito);
+  --color-exito-hover: var(--c-exito-hover);
+  --color-sobre-exito: var(--c-sobre-exito);
+  --color-exito-suave: var(--c-exito-suave);
+  --color-exito-texto: var(--c-exito-texto);
+  --color-aviso: var(--c-aviso);
+  --color-aviso-suave: var(--c-aviso-suave);
+  --color-aviso-texto: var(--c-aviso-texto);
+  --color-error: var(--c-error);
+  --color-error-suave: var(--c-error-suave);
+  --color-error-texto: var(--c-error-texto);
+}
+
 /* ---------- Skin retro (ver DESIGN.md) ---------- */
 
 @utility retro-page {
@@ -130,7 +232,7 @@
 }
 
 @utility progress-indeterminate {
-  background-image: repeating-linear-gradient(45deg, #4f46e5 0 10px, #818cf8 10px 20px);
+  background-image: repeating-linear-gradient(45deg, var(--c-primario) 0 10px, var(--c-primario-suave-hover) 10px 20px);
   background-size: 28px 28px;
   animation: stripes 0.8s linear infinite;
 }
@@ -162,11 +264,11 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-fondo text-texto antialiased;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-indigo-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-900;
+    @apply outline-none ring-2 ring-primario ring-offset-2 ring-offset-superficie;
   }
 
   /* En la skin retro el foco es amarillo, sobre el fondo oscuro de las ventanas (ver DESIGN.md) */

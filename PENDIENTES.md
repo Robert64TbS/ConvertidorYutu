@@ -14,6 +14,7 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [x] Aviso de uso responsable visible en el pie de página (2026-12-04)
 - [x] **Robustez básica** (2026-12-04): servicio `cleaner` que borra archivos vencidos cada 5 min; límites por IP (10 conversiones y 40 vistas previas cada 10 min, máx. 2 conversiones a la vez) con mensajes 429 en español y `Retry-After`; Redis y API publicados solo en `127.0.0.1`; Vite envía la IP real (`xfwd`); mensaje claro cuando un archivo ya expiró. 41 pruebas en verde.
 - [x] **Skin retro opcional** (2026-12-04): selector Clásico/Retro que se recuerda; skin inspirada en reproductores de los 2000 (pantalla LCD con ecualizador y texto que se desplaza, listas tipo playlist, botones con relieve) con las mismas reglas de uso que la clásica; lógica compartida en `useConverter`; íconos con Lucide, controles accesibles con Reka UI, VueUse y fuente VT323 cargada solo con la skin retro.
+- [x] **Paleta de colores** (2026-12-13): la skin clásica usa roles de color (`fondo`, `superficie`, `texto-suave`, `primario`, `exito`…) como variables CSS con valor claro y oscuro; modo oscuro azul noche con mejor contraste; Descargar y "Listo" en teal, avisos en ámbar; contraste AA revisado (ver DESIGN.md).
 
 ## Por hacer (para la primera versión funcional)
 

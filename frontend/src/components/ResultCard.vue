@@ -8,7 +8,7 @@ const c = useConverterState()
 
 <template>
   <div v-if="c.result" class="flex flex-col gap-3">
-    <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+    <div class="flex items-center gap-3 rounded-xl border border-borde p-3">
       <img
         v-if="c.result.thumbnail"
         :src="c.result.thumbnail"
@@ -18,13 +18,13 @@ const c = useConverterState()
       />
       <span
         v-else
-        class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+        class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primario-suave text-primario-texto"
       >
         <AppIcon :name="c.result.isVideo ? 'pelicula' : c.result.playable ? 'music' : 'zip'" class="size-6" />
       </span>
       <div class="min-w-0">
         <p class="font-semibold break-words">{{ c.result.fileName }}</p>
-        <p class="text-sm text-slate-600 dark:text-slate-400">{{ c.result.meta }}</p>
+        <p class="text-sm text-texto-suave">{{ c.result.meta }}</p>
       </div>
     </div>
 

@@ -22,7 +22,7 @@ function onChange(value: unknown) {
   <div class="flex items-center gap-2">
     <Palette
       class="size-5 shrink-0"
-      :class="variant === 'retro' ? 'text-[#9fb4d8]' : 'text-slate-500 dark:text-slate-400'"
+      :class="variant === 'retro' ? 'text-[#9fb4d8]' : 'text-texto-suave'"
     />
     <span id="skin-label" class="sr-only">Apariencia</span>
     <ToggleGroupRoot
@@ -32,7 +32,7 @@ function onChange(value: unknown) {
       :class="
         variant === 'retro'
           ? 'flex gap-1'
-          : 'flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950'
+          : 'flex rounded-xl border border-borde bg-sutil p-1'
       "
       @update:model-value="onChange"
     >
@@ -43,7 +43,7 @@ function onChange(value: unknown) {
         :class="
           variant === 'retro'
             ? 'retro-btn h-10 px-3 font-lcd text-xl tracking-wide data-[state=on]:retro-btn-pressed data-[state=on]:text-[#3dff7a]'
-            : 'h-10 rounded-lg px-3 text-sm font-medium text-slate-600 data-[state=on]:bg-white data-[state=on]:text-slate-900 data-[state=on]:shadow-sm dark:text-slate-400 dark:data-[state=on]:bg-slate-800 dark:data-[state=on]:text-slate-100'
+            : 'h-10 rounded-lg px-3 text-sm font-medium text-texto-suave data-[state=on]:bg-superficie data-[state=on]:text-texto data-[state=on]:shadow-sm'
         "
       >
         {{ option.label }}

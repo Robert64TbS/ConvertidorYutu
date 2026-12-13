@@ -10,7 +10,7 @@ const label = computed(() => (theme.value === 'dark' ? 'Cambiar a modo claro' : 
 <template>
   <button
     type="button"
-    class="inline-flex h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+    class="inline-flex h-12 items-center gap-2 rounded-xl border border-borde bg-superficie px-4 text-sm font-medium text-texto hover:bg-sutil"
     :aria-label="label"
     :title="label"
     @click="toggle"

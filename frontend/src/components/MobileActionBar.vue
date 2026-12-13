@@ -11,18 +11,21 @@ const c = useConverterState()
 
 const styles = {
   clasico: {
-    bar: 'border-t border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95',
-    primary: 'h-14 rounded-xl bg-indigo-600 text-lg font-semibold text-white',
+    bar: 'border-t border-borde bg-superficie/95 backdrop-blur',
+    primary: 'h-14 rounded-xl bg-primario text-lg font-semibold text-sobre-primario',
+    // Descargar: teal, para que se distinga de Convertir
+    download: 'h-14 rounded-xl bg-exito text-lg font-semibold text-sobre-exito',
     // Apagado: gris sobre gris, nunca gris sobre el acento
-    off: 'h-14 rounded-xl bg-slate-200 text-lg font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400',
-    track: 'h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800',
-    fill: 'h-full rounded-full bg-indigo-600',
+    off: 'h-14 rounded-xl bg-pista text-lg font-semibold text-texto-suave',
+    track: 'h-2 overflow-hidden rounded-full bg-pista',
+    fill: 'h-full rounded-full bg-primario',
     stripes: 'progress-indeterminate rounded-full',
-    text: 'text-slate-700 dark:text-slate-300',
+    text: 'text-texto',
   },
   retro: {
     bar: 'retro-metal border-x-0 border-b-0',
     primary: 'retro-btn retro-btn-primary h-14 font-lcd text-3xl tracking-wide uppercase',
+    download: 'retro-btn retro-btn-primary h-14 font-lcd text-3xl tracking-wide uppercase',
     off: 'retro-btn h-14 font-lcd text-3xl tracking-wide uppercase',
     track: 'retro-inset h-3',
     fill: 'h-full bg-[#3dff7a]',
@@ -42,7 +45,7 @@ const s = styles[props.variant]
         :href="c.batch.zipHref"
         download
         class="flex w-full items-center justify-center gap-2"
-        :class="s.primary"
+        :class="s.download"
       >
         <AppIcon name="zip" class="size-6" />
         Descargar todo (ZIP)
@@ -55,7 +58,7 @@ const s = styles[props.variant]
         v-else-if="c.batch.canZip"
         type="button"
         class="flex w-full items-center justify-center gap-2"
-        :class="s.primary"
+        :class="s.download"
         @click="c.requestZip"
       >
         <AppIcon name="zip" class="size-6" />
@@ -68,7 +71,7 @@ const s = styles[props.variant]
       :href="c.result.href"
       download
       class="flex w-full items-center justify-center gap-2"
-      :class="s.primary"
+      :class="s.download"
     >
       <AppIcon name="download" class="size-6" />
       Descargar

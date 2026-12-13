@@ -14,9 +14,9 @@ defineProps<{
     <span
       class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
       :class="{
-        'bg-indigo-600 text-white': state === 'active',
-        'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400': state === 'done',
-        'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400': state === 'pending',
+        'bg-primario text-sobre-primario': state === 'active',
+        'bg-exito-suave text-exito-texto': state === 'done',
+        'bg-pista text-texto-suave': state === 'pending',
       }"
       aria-hidden="true"
     >
@@ -27,7 +27,7 @@ defineProps<{
       <h2 class="text-lg font-semibold">
         <span class="sr-only">Paso {{ number }}: </span>{{ title }}
       </h2>
-      <p class="text-slate-600 dark:text-slate-400">{{ hint }}</p>
+      <p class="text-texto-suave">{{ hint }}</p>
     </div>
   </div>
 </template>

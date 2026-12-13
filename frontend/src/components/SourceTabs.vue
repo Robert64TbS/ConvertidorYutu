@@ -16,7 +16,7 @@ const tabs: { value: Source; label: string; icon: IconName }[] = [
   <div
     role="radiogroup"
     aria-label="De dónde viene el video"
-    class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+    class="grid grid-cols-2 gap-1 rounded-xl bg-sutil p-1"
   >
     <button
       v-for="tab in tabs"
@@ -28,8 +28,8 @@ const tabs: { value: Source; label: string; icon: IconName }[] = [
       class="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:opacity-50"
       :class="
         model === tab.value
-          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+          ? 'bg-superficie text-texto shadow-sm'
+          : 'text-texto-suave hover:text-texto'
       "
       @click="model = tab.value"
     >

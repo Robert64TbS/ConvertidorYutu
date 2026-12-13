@@ -12,13 +12,13 @@ const c = useConverterState()
 <template>
   <div
     v-if="c.list.offer"
-    class="flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 p-4 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100"
+    class="flex flex-wrap items-center gap-3 rounded-xl bg-primario-suave p-4 text-texto"
   >
     <AppIcon name="lista" class="size-5 shrink-0" />
     <p class="min-w-48 flex-1">Este video es parte de una lista. ¿Quieres ver todos sus videos y elegir cuáles guardar?</p>
     <button
       type="button"
-      class="min-h-12 rounded-xl border-2 border-indigo-300 bg-white px-4 font-semibold text-indigo-800 hover:border-indigo-400 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200"
+      class="min-h-12 rounded-xl border-2 border-primario-borde bg-superficie px-4 font-semibold text-primario-texto hover:border-primario"
       :disabled="c.busy"
       @click="c.list.showList"
     >
@@ -27,7 +27,7 @@ const c = useConverterState()
   </div>
   <p
     v-else-if="c.list.mixNotice"
-    class="flex gap-3 rounded-xl bg-slate-100 p-4 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+    class="flex gap-3 rounded-xl bg-sutil p-4 text-texto"
     role="status"
   >
     <AppIcon name="lista" class="mt-0.5 size-5 shrink-0" />

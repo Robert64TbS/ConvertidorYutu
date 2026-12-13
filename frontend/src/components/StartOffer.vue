@@ -9,7 +9,7 @@ const c = useConverterState()
 <template>
   <div
     v-if="c.startOffer !== null"
-    class="flex flex-wrap items-center gap-3 rounded-xl bg-indigo-50 p-4 text-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-100"
+    class="flex flex-wrap items-center gap-3 rounded-xl bg-primario-suave p-4 text-texto"
   >
     <AppIcon name="clock" class="size-5 shrink-0" />
     <p class="min-w-48 flex-1">
@@ -18,14 +18,14 @@ const c = useConverterState()
     <div class="flex gap-2">
       <button
         type="button"
-        class="min-h-12 rounded-xl border-2 border-indigo-300 bg-white px-4 font-semibold text-indigo-800 hover:border-indigo-400 dark:border-indigo-700 dark:bg-slate-900 dark:text-indigo-200"
+        class="min-h-12 rounded-xl border-2 border-primario-borde bg-superficie px-4 font-semibold text-primario-texto hover:border-primario"
         @click="c.acceptStartOffer"
       >
         Sí, desde {{ c.startOfferText }}
       </button>
       <button
         type="button"
-        class="min-h-12 rounded-xl px-3 font-medium text-indigo-800 hover:bg-indigo-100 dark:text-indigo-200 dark:hover:bg-indigo-900"
+        class="min-h-12 rounded-xl px-3 font-medium text-primario-texto hover:bg-primario-suave-hover"
         @click="c.dismissStartOffer"
       >
         No, todo el video

@@ -12,7 +12,10 @@ const failed = computed(() => c.job?.status === 'failed')
 const message = computed(() => c.jobError ?? (failed.value ? c.job?.error : null))
 // En el celular, el botón principal está en la barra fija de abajo (un solo botón de acento a la vez)
 const primary =
-  'inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-lg font-semibold text-white hover:bg-indigo-700 max-sm:hidden'
+  'inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-primario px-6 text-lg font-semibold text-sobre-primario hover:bg-primario-hover max-sm:hidden'
+// Descargar va en teal: así no compite con Convertir
+const download =
+  'inline-flex h-14 items-center justify-center gap-2 rounded-xl bg-exito px-6 text-lg font-semibold text-sobre-exito hover:bg-exito-hover max-sm:hidden'
 </script>
 
 <template>
@@ -20,24 +23,24 @@ const primary =
     <!-- Listo -->
     <div v-if="c.finished" class="flex flex-col gap-3">
       <p
-        class="inline-flex items-center gap-2 text-lg font-semibold text-emerald-700 dark:text-emerald-400"
+        class="inline-flex items-center gap-2 text-lg font-semibold text-exito-texto"
         aria-live="polite"
       >
         <AppIcon name="check" class="size-6" />
         ¡Tu archivo está listo!
       </p>
       <ResultCard />
-      <a v-if="c.result?.href" :href="c.result.href" download :class="primary">
+      <a v-if="c.result?.href" :href="c.result.href" download :class="download">
         <AppIcon name="download" class="size-6" />
         Descargar
       </a>
-      <p class="text-sm text-slate-600 dark:text-slate-400">
+      <p class="text-sm text-texto-suave">
         Se guardará en tu carpeta de <strong>Descargas</strong>.
         <template v-if="c.result?.expiresText">Disponible hasta las {{ c.result.expiresText }}.</template>
       </p>
       <button
         type="button"
-        class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-borde-fuerte px-4 font-medium text-texto hover:bg-sutil"
         @click="emit('reset')"
       >
         <AppIcon name="refresh" class="size-5" />
@@ -48,7 +51,7 @@ const primary =
     <!-- Se perdió la conexión mientras se convertía -->
     <div v-else-if="c.connectionLost" class="flex flex-col gap-3">
       <div
-        class="flex gap-3 rounded-xl bg-amber-50 p-4 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+        class="flex gap-3 rounded-xl bg-aviso-suave p-4 text-aviso-texto"
         role="alert"
       >
         <AppIcon name="sin-conexion" class="mt-0.5 size-5 shrink-0" />
@@ -56,7 +59,7 @@ const primary =
       </div>
       <button
         type="button"
-        class="inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 px-6 font-semibold hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+        class="inline-flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-borde-fuerte px-6 font-semibold hover:bg-sutil"
         @click="c.retryPolling"
       >
         <AppIcon name="refresh" class="size-5" />
@@ -72,7 +75,7 @@ const primary =
         <span v-if="c.percentKnown" class="tabular-nums">{{ c.percent }}%</span>
       </div>
       <div
-        class="h-3 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+        class="h-3 overflow-hidden rounded-full bg-pista"
         role="progressbar"
         aria-valuemin="0"
         aria-valuemax="100"
@@ -81,13 +84,13 @@ const primary =
       >
         <div
           v-if="c.percentKnown"
-          class="h-full rounded-full bg-indigo-600 transition-[width] duration-500"
+          class="h-full rounded-full bg-primario transition-[width] duration-500"
           :style="{ width: `${c.percent}%` }"
         />
         <!-- Sin porcentaje: barra con franjas en movimiento -->
         <div v-else class="progress-indeterminate h-full w-full rounded-full" />
       </div>
-      <p class="text-sm text-slate-600 dark:text-slate-400">
+      <p class="text-sm text-texto-suave">
         Puedes cambiar de pestaña: el título dirá cómo va. Si recargas, retomamos donde iba.
       </p>
     </div>
@@ -96,7 +99,7 @@ const primary =
     <template v-else>
       <div
         v-if="message"
-        class="flex gap-3 rounded-xl bg-red-50 p-4 text-red-700 dark:bg-red-950 dark:text-red-300"
+        class="flex gap-3 rounded-xl bg-error-suave p-4 text-error-texto"
         role="alert"
       >
         <AppIcon name="alert" class="mt-0.5 size-5 shrink-0" />
@@ -105,13 +108,13 @@ const primary =
       <button
         type="button"
         :class="primary"
-        class="disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-400"
+        class="disabled:cursor-not-allowed disabled:bg-pista disabled:text-texto-suave"
         :disabled="!c.canConvert"
         @click="c.convert"
       >
         {{ message ? 'Intentar de nuevo' : 'Convertir' }}
       </button>
-      <p v-if="c.blockedReason" class="text-sm text-slate-600 dark:text-slate-400">{{ c.blockedReason }}</p>
+      <p v-if="c.blockedReason" class="text-sm text-texto-suave">{{ c.blockedReason }}</p>
     </template>
   </div>
 </template>

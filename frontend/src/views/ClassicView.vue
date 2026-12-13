@@ -44,7 +44,7 @@ watch(
 )
 
 const card =
-  'flex flex-col gap-6 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900'
+  'flex flex-col gap-6 rounded-2xl border border-borde bg-superficie p-5 sm:p-7'
 
 function startOver() {
   c.startOver()
@@ -55,11 +55,11 @@ function startOver() {
 <template>
   <!-- pb-28 en el celular: espacio para la barra fija de abajo -->
   <div class="flex min-h-screen flex-col pb-28 sm:pb-0">
-    <header class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+    <header class="border-b border-borde bg-superficie">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
         <div>
           <h1 class="text-xl font-bold tracking-tight">InsConverter</h1>
-          <p class="text-sm text-slate-600 dark:text-slate-400">Guarda el audio o el video en 3 pasos</p>
+          <p class="text-sm text-texto-suave">Guarda el audio o el video en 3 pasos</p>
         </div>
         <div class="flex items-center gap-3">
           <SkinSwitch variant="clasico" />
@@ -99,10 +99,10 @@ function startOver() {
                 :can-paste="c.canPaste"
                 @paste="c.paste"
               />
-              <p v-if="c.pasteError" role="alert" class="text-sm text-amber-800 dark:text-amber-300">
+              <p v-if="c.pasteError" role="alert" class="text-sm text-aviso-texto">
                 {{ c.pasteError }}
               </p>
-              <p id="enlace-ayuda" class="text-sm text-slate-600 dark:text-slate-400">
+              <p id="enlace-ayuda" class="text-sm text-texto-suave">
                 En YouTube, toca <strong>Compartir</strong> y luego <strong>Copiar enlace</strong>. Después toca
                 <strong>Pegar</strong>.
               </p>
@@ -144,7 +144,7 @@ function startOver() {
             hint="Ya dejamos marcada la opción recomendada."
             :state="c.steps[1]"
           />
-          <div class="flex flex-col divide-y divide-slate-200 dark:divide-slate-800">
+          <div class="flex flex-col divide-y divide-borde">
             <div class="flex flex-col gap-5 pb-6">
               <OptionGroup
                 v-model="c.format"
@@ -163,13 +163,13 @@ function startOver() {
                   :options="qualityOptions"
                   :disabled="c.busy"
                 />
-                <p v-if="c.hasInfo && c.qualityNote" class="text-sm text-slate-600 dark:text-slate-400">
+                <p v-if="c.hasInfo && c.qualityNote" class="text-sm text-texto-suave">
                   {{ c.qualityNote }}
                 </p>
               </div>
             </div>
 
-            <p v-if="c.listMode && c.hasInfo" class="pt-6 text-sm text-slate-600 dark:text-slate-400">
+            <p v-if="c.listMode && c.hasInfo" class="pt-6 text-sm text-texto-suave">
               El formato y la calidad valen para todos los videos marcados. Recortar y “Solo la canción” son para
               videos sueltos.
             </p>
@@ -199,7 +199,7 @@ function startOver() {
       </div>
     </main>
 
-    <footer class="mx-auto max-w-2xl px-4 py-8 text-center text-sm text-balance text-slate-600 dark:text-slate-400">
+    <footer class="mx-auto max-w-2xl px-4 py-8 text-center text-sm text-balance text-texto-suave">
       Usa esta herramienta solo con videos propios, con licencia libre o con permiso de quien los creó.
     </footer>
 
