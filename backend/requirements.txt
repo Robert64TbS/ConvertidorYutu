@@ -5,6 +5,8 @@ uvicorn[standard]>=0.32
 pydantic-settings>=2.6
 redis>=5.2
 rq>=2.0
+# Formularios multipart para "Sube tu archivo"
+python-multipart>=0.0.18
 # [default] incluye yt-dlp-ejs, necesario para resolver los desafíos JS de YouTube
 yt-dlp[default]>=2025.11.12
 

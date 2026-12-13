@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     downloads_dir: Path = Path("downloads")
     # Duración máxima del video aceptado (segundos)
     max_duration_seconds: int = 30 * 60
+    # Tamaño máximo del archivo que se baja de YouTube (MB)
+    max_filesize_mb: int = 500
+    # Tamaño máximo de un archivo propio subido con "Sube tu archivo" (MB)
+    max_upload_mb: int = 200
     # Minutos que se conserva un archivo convertido antes de borrarse
     file_ttl_minutes: int = 30
     # Tiempo máximo que puede tardar un trabajo (segundos)
@@ -20,7 +24,17 @@ class Settings(BaseSettings):
     # Cada cuántos minutos el servicio `cleaner` borra archivos vencidos
     cleanup_interval_minutes: int = 5
 
-    # Límites por IP, contados en ventanas de RATE_LIMIT_WINDOW_SECONDS
+    # Segundos que se guarda en Redis la información de un video (una sola consulta a YouTube
+    # por conversión). Corto a propósito: las URLs de descarga de YouTube vencen.
+    info_cache_seconds: int = 10 * 60
+    # Si falla la conexión con YouTube, se reintenta una vez después de estos segundos
+    network_retry_seconds: int = 10
+
+    # SponsorBlock: marcas de las partes sin música de los videoclips ("Solo la canción")
+    sponsorblock_api: str = "https://sponsor.ajay.app"
+    sponsorblock_timeout_seconds: float = 3.0
+
+    # Límites por IP, contados en una ventana deslizante de RATE_LIMIT_WINDOW_SECONDS
     rate_limit_window_seconds: int = 10 * 60
     rate_limit_jobs: int = 10  # conversiones por ventana
     rate_limit_info: int = 40  # vistas previas por ventana

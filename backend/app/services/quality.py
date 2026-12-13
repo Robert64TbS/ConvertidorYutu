@@ -4,8 +4,9 @@
 AUDIO_QUALITIES: dict[str, tuple[str, str]] = {
     "128": ("Normal", "128 kbps"),
     "192": ("Alta", "192 kbps"),
-    "320": ("Máxima", "320 kbps"),
 }
+# No se ofrece 320 kbps: YouTube guarda el audio en unos 160 kbps, así que subir a 320
+# no suena mejor y el archivo pesa el doble.
 DEFAULT_AUDIO_QUALITY = "192"
 
 # Alturas en píxeles. No se ofrece más de 1080p para no generar archivos enormes.

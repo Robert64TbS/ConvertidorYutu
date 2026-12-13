@@ -9,10 +9,27 @@ from app.services.downloader import build_options, is_youtube_url
 client = TestClient(app)
 
 
-def test_health():
+def test_health_without_workers_is_degraded():
+    # En las pruebas hay Redis (simulado) pero ningún worker escuchando
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "degraded", "redis": True, "workers": 0}
+
+
+def test_health_with_worker(monkeypatch):
+    monkeypatch.setattr("app.main.Worker.count", lambda connection: 1)
+    assert client.get("/health").json() == {"status": "ok", "redis": True, "workers": 1}
+
+
+def test_health_without_redis(monkeypatch):
+    class Broken:
+        def ping(self):
+            raise ConnectionError
+
+    monkeypatch.setattr("app.queue.get_redis", lambda: Broken())
+    response = client.get("/health")
+    assert response.status_code == 503
+    assert response.json()["redis"] is False
 
 
 @pytest.mark.parametrize(

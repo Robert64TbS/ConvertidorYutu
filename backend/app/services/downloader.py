@@ -3,14 +3,19 @@
 Es el único módulo que importa yt-dlp (ver CLAUDE.md).
 """
 
+import json
+import logging
+import re
 from collections.abc import Callable
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError as YtDlpError
 from yt_dlp.utils import download_range_func
 
+from app.services import clips
+from app.services.clips import Clip
 from app.services.quality import (
     AUDIO_QUALITIES,
     DEFAULT_AUDIO_QUALITY,
@@ -19,6 +24,8 @@ from app.services.quality import (
     available_video_qualities,
     pick_default_video_quality,
 )
+
+log = logging.getLogger(__name__)
 
 ALLOWED_HOSTS = {
     "youtube.com",
@@ -29,6 +36,9 @@ ALLOWED_HOSTS = {
 }
 
 GENERIC_ERROR = "No pudimos leer este video. Revisa el enlace e inténtalo de nuevo."
+NETWORK_ERROR = "No pudimos conectar con YouTube. Revisa tu conexión e inténtalo de nuevo."
+
+_NETWORK_NEEDLES = ("certificate verify failed", "unable to download api page", "timed out", "connection")
 
 # Fragmentos del mensaje de yt-dlp -> mensaje para el usuario (en minúsculas)
 _ERROR_MESSAGES: list[tuple[tuple[str, ...], str]] = [
@@ -47,20 +57,46 @@ _ERROR_MESSAGES: list[tuple[tuple[str, ...], str]] = [
         ("video unavailable", "has been removed", "account associated with this video has been terminated"),
         "Este video ya no está disponible.",
     ),
-    (
-        ("certificate verify failed", "unable to download api page", "timed out", "connection"),
-        "No pudimos conectar con YouTube. Revisa tu conexión e inténtalo de nuevo.",
-    ),
+    (_NETWORK_NEEDLES, NETWORK_ERROR),
 ]
+
+_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+# Rutas de youtube.com que llevan el ID en el segundo segmento
+_ID_PATHS = {"shorts", "embed", "live", "v"}
 
 
 class DownloadError(Exception):
     """Error con un mensaje apto para mostrar al usuario."""
 
 
+class NetworkError(DownloadError):
+    """Falló la conexión con YouTube: vale la pena reintentar."""
+
+
 def is_youtube_url(url: str) -> bool:
     host = (urlparse(url).hostname or "").lower()
     return host in ALLOWED_HOSTS
+
+
+def video_id(url: str) -> str | None:
+    """ID de 11 caracteres del enlace (watch, youtu.be, shorts, embed, live), o None."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    parts = [p for p in parsed.path.split("/") if p]
+    candidate = None
+    if host == "youtu.be":
+        candidate = parts[0] if parts else None
+    elif parts and parts[0] == "watch":
+        candidate = (parse_qs(parsed.query).get("v") or [None])[0]
+    elif len(parts) >= 2 and parts[0] in _ID_PATHS:
+        candidate = parts[1]
+    return candidate if candidate and _ID_RE.match(candidate) else None
+
+
+def canonical_url(url: str) -> str:
+    """Deja solo el video: quita listas, tiempos y rastreadores. Si no hay ID, no se toca."""
+    vid = video_id(url)
+    return f"https://www.youtube.com/watch?v={vid}" if vid else url
 
 
 def friendly_error(exc: Exception) -> str:
@@ -71,19 +107,17 @@ def friendly_error(exc: Exception) -> str:
     return GENERIC_ERROR
 
 
+def _to_download_error(exc: Exception) -> DownloadError:
+    message = friendly_error(exc)
+    cls = NetworkError if message == NETWORK_ERROR else DownloadError
+    return cls(message)
+
+
 def _base_options() -> dict:
     return {"quiet": True, "no_warnings": True, "noplaylist": True}
 
 
-def fetch_info(url: str) -> dict:
-    """Información cruda de yt-dlp, sin descargar. Lanza DownloadError con mensaje amable."""
-    opts = _base_options() | {"extract_flat": "in_playlist"}
-    try:
-        with YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
-    except YtDlpError as exc:
-        raise DownloadError(friendly_error(exc)) from exc
-
+def _check_info(info: dict) -> dict:
     if info.get("_type") == "playlist":
         raise DownloadError(
             "Este enlace es de una lista de reproducción. Abre un solo video y copia su enlace."
@@ -91,6 +125,75 @@ def fetch_info(url: str) -> dict:
     if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming"}:
         raise DownloadError("No se pueden convertir transmisiones en vivo.")
     return info
+
+
+def _cache_key(url: str) -> str | None:
+    vid = video_id(url)
+    return f"info:{vid}" if vid else None
+
+
+def _cache_get(url: str) -> dict | None:
+    key = _cache_key(url)
+    if not key:
+        return None
+    try:
+        from app import queue
+
+        raw = queue.get_redis().get(key)
+        return json.loads(raw) if raw else None
+    except Exception:  # sin Redis se consulta a YouTube y listo
+        log.warning("No se pudo leer la caché de información", exc_info=True)
+        return None
+
+
+def _cache_set(url: str, info: dict) -> None:
+    key = _cache_key(url)
+    if not key:
+        return
+    try:
+        from app import queue
+        from app.config import get_settings
+
+        queue.get_redis().set(key, json.dumps(info), ex=get_settings().info_cache_seconds)
+    except Exception:
+        log.warning("No se pudo guardar la caché de información", exc_info=True)
+
+
+def fetch_info(url: str, use_cache: bool = True) -> dict:
+    """Información cruda de yt-dlp, sin descargar. Lanza DownloadError con mensaje amable.
+
+    Se guarda unos minutos en Redis: la vista previa y la conversión consultan a YouTube
+    una sola vez.
+    """
+    if use_cache and (cached := _cache_get(url)):
+        return _check_info(cached)
+
+    opts = _base_options() | {"extract_flat": "in_playlist"}
+    try:
+        with YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            info = ydl.sanitize_info(info, remove_private_keys=True)
+    except YtDlpError as exc:
+        raise _to_download_error(exc) from exc
+
+    _check_info(info)
+    if use_cache:
+        _cache_set(url, info)
+    return info
+
+
+def _chapters(info: dict) -> list[dict]:
+    result = []
+    for ch in info.get("chapters") or []:
+        start, end = ch.get("start_time"), ch.get("end_time")
+        if start is None or end is None or end - start < 1:
+            continue
+        result.append({"title": ch.get("title") or f"Capítulo {len(result) + 1}", "start": int(start), "end": int(end)})
+    return result
+
+
+def is_creative_commons(license_text: str | None) -> bool:
+    return bool(license_text) and "creative commons" in license_text.lower()
 
 
 def summarize_info(info: dict, max_duration: int) -> dict:
@@ -102,6 +205,7 @@ def summarize_info(info: dict, max_duration: int) -> dict:
     }
     video_ids = available_video_qualities(heights)
     duration = info.get("duration")
+    license_text = info.get("license")
     return {
         "id": info["id"],
         "title": info.get("title") or info["id"],
@@ -120,21 +224,14 @@ def summarize_info(info: dict, max_duration: int) -> dict:
         ],
         "default_audio_quality": DEFAULT_AUDIO_QUALITY,
         "default_video_quality": pick_default_video_quality(video_ids),
+        "chapters": _chapters(info),
+        "license": license_text,
+        "creative_commons": is_creative_commons(license_text),
     }
 
 
 def get_video_info(url: str, max_duration: int) -> dict:
     return summarize_info(fetch_info(url), max_duration)
-
-
-Clip = tuple[float, float]
-
-
-def _clock(seconds: float) -> str:
-    """90 -> "1:30", 3725 -> "1:02:05" (para mensajes al usuario)."""
-    s = int(seconds)
-    h, m, s = s // 3600, s % 3600 // 60, s % 60
-    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
 
 
 def resolve_clip(
@@ -143,36 +240,25 @@ def resolve_clip(
     duration: int,
     max_duration: int | None = None,
 ) -> Clip | None:
-    """Valida el fragmento pedido contra el video real.
+    """Igual que clips.resolve_clip, pero con DownloadError (lo que espera el worker)."""
+    try:
+        return clips.resolve_clip(start, end, duration, max_duration)
+    except clips.ClipError as exc:
+        raise DownloadError(str(exc)) from exc
 
-    Devuelve (inicio, fin) en segundos, o None si se convierte el video completo.
-    `duration` es 0 cuando YouTube no la informa. Lanza DownloadError con mensaje amable.
-    """
-    if start is None and end is None:
-        clip, length = None, duration
-    else:
-        clip_start = start or 0
-        clip_end = float(end) if end is not None else float(duration or "inf")
-        if duration:
-            if clip_start >= duration:
-                raise DownloadError(
-                    f"El inicio ({_clock(clip_start)}) está después del final del video "
-                    f"({_clock(duration)}). Elige un inicio más temprano."
-                )
-            clip_end = min(clip_end, duration)
-        if clip_end - clip_start < 1:
-            raise DownloadError("El final del fragmento debe ir después del inicio.")
-        whole = clip_start == 0 and duration and clip_end >= duration
-        clip = None if whole else (float(clip_start), clip_end)
-        length = duration if clip_end == float("inf") else clip_end - clip_start
 
-    if max_duration and length and length > max_duration:
-        what = "El fragmento" if clip else "El video"
-        fix = "Elige un fragmento más corto." if clip else "Prueba con uno más corto o convierte solo una parte."
-        raise DownloadError(
-            f"{what} dura {int(length) // 60} min y el máximo es {max_duration // 60} min. {fix}"
-        )
-    return clip
+# Volumen parejo; el fundido se agrega cuando hay recorte (se conoce la duración)
+LOUDNORM = "loudnorm=I=-14:TP=-1.5:LRA=11"
+# Categoría de SponsorBlock con las partes de un videoclip que no son la canción
+MUSIC_OFFTOPIC = "music_offtopic"
+
+
+def audio_filters(normalize: bool, fade: bool, length: float | None) -> list[str]:
+    """Filtros de FFmpeg para el MP3: volumen parejo y entrada/salida suaves de 1 s."""
+    filters = [LOUDNORM] if normalize else []
+    if fade and length and length > 2:
+        filters += ["afade=t=in:d=1", f"afade=t=out:st={max(length - 1, 0):.2f}:d=1"]
+    return filters
 
 
 def build_options(
@@ -182,9 +268,19 @@ def build_options(
     progress_hook: Callable[[dict], None] | None = None,
     postprocessor_hook: Callable[[dict], None] | None = None,
     clip: Clip | None = None,
+    *,
+    only_music: bool = False,
+    normalize: bool = False,
+    fade: bool = False,
+    split_chapters: bool = False,
+    sponsorblock_api: str | None = None,
 ) -> dict:
     opts = _base_options() | {
-        "outtmpl": str(output_dir / "%(id)s.%(ext)s"),
+        "outtmpl": {
+            "default": str(output_dir / "%(id)s.%(ext)s"),
+            # Con "un archivo por capítulo" cada parte va a su propia carpeta
+            "chapter": str(output_dir / "capitulos" / "%(section_number)02d - %(section_title)s.%(ext)s"),
+        },
         "progress_hooks": [progress_hook] if progress_hook else [],
         "postprocessor_hooks": [postprocessor_hook] if postprocessor_hook else [],
     }
@@ -194,26 +290,58 @@ def build_options(
         if fmt == "mp4":
             # Corte exacto: sin esto el video arranca en el fotograma clave anterior
             opts["force_keyframes_at_cuts"] = True
-    if fmt == "mp3":
-        bitrate = quality or DEFAULT_AUDIO_QUALITY
+
+    # SponsorBlock va antes de la conversión; el recorte de las partes marcadas, después
+    before: list[dict] = []
+    after_extract: list[dict] = []
+    if only_music:
+        sb = {"key": "SponsorBlock", "categories": [MUSIC_OFFTOPIC], "when": "after_filter"}
+        if sponsorblock_api:
+            sb["api"] = sponsorblock_api
+        before.append(sb)
+        after_extract.append(
+            {"key": "ModifyChapters", "remove_sponsor_segments": [MUSIC_OFFTOPIC], "force_keyframes": False}
+        )
+    tail: list[dict] = []
+    if split_chapters:
+        tail.append({"key": "FFmpegSplitChapters", "force_keyframes": False})
+
+    if fmt in ("mp3", "m4a"):
+        if fmt == "mp3":
+            extract = {
+                "key": "FFmpegExtractAudio",
+                "preferredcodec": "mp3",
+                "preferredquality": quality or DEFAULT_AUDIO_QUALITY,
+            }
+        else:
+            # M4A desde AAC se copia tal cual: sin recodificar, más rápido y sin perder calidad
+            extract = {"key": "FFmpegExtractAudio", "preferredcodec": "m4a"}
         opts |= {
             # Al recortar se prefiere M4A: con WebM/Opus, FFmpeg no logra saltar al inicio
             # leyendo desde la URL y el fragmento empezaría en 0:00.
-            "format": "bestaudio[ext=m4a]/bestaudio/best" if clip else "bestaudio/best",
+            "format": (
+                "bestaudio[ext=m4a]/bestaudio/best" if clip or fmt == "m4a" else "bestaudio/best"
+            ),
             "writethumbnail": True,
+            # yt-dlp ordena por etapa ("when"): SponsorBlock y la portada corren antes de
+            # convertir; dentro de la misma etapa se respeta este orden.
             "postprocessors": [
-                {
-                    "key": "FFmpegExtractAudio",
-                    "preferredcodec": "mp3",
-                    "preferredquality": bitrate,
-                },
+                extract,
                 # Portada en JPG: MP3 no admite WebP
                 {"key": "FFmpegThumbnailsConvertor", "format": "jpg", "when": "before_dl"},
-                # Título y artista (canal) en las etiquetas ID3
+                *before,
+                *after_extract,
+                # Título y artista en las etiquetas (los editados por la persona, si hay)
                 {"key": "FFmpegMetadata", "add_metadata": True},
                 {"key": "EmbedThumbnail"},
+                *tail,
             ],
         }
+        if fmt == "mp3":
+            length = clip[1] - clip[0] if clip and clip[1] != float("inf") else None
+            filters = audio_filters(normalize, fade, length)
+            if filters:
+                opts["postprocessor_args"] = {"extractaudio": ["-af", ",".join(filters)]}
     elif fmt == "mp4":
         h = int(quality or DEFAULT_VIDEO_QUALITY)
         opts |= {
@@ -231,6 +359,40 @@ def build_options(
     return opts
 
 
+def size_guard(max_bytes: int, hook: Callable[[dict], None] | None) -> Callable[[dict], None]:
+    """Hook de progreso que corta la descarga si el archivo pesaría más de max_bytes."""
+    finished_parts: dict[str, int] = {}
+
+    def guard(d: dict) -> None:
+        name = d.get("filename") or ""
+        total = d.get("total_bytes") or d.get("total_bytes_estimate") or d.get("downloaded_bytes") or 0
+        if d.get("status") == "finished":
+            finished_parts[name] = int(total)
+        current = 0 if d.get("status") == "finished" else int(total)
+        if sum(finished_parts.values()) + current > max_bytes:
+            raise DownloadError(
+                f"Este video pesaría más de {max_bytes // (1024 * 1024)} MB. "
+                "Elige una calidad menor o convierte solo una parte."
+            )
+        if hook:
+            hook(d)
+
+    return guard
+
+
+def _own_error(exc: YtDlpError) -> DownloadError | None:
+    """El límite de tamaño se lanza dentro de un hook y yt-dlp puede envolverlo."""
+    inner = exc.exc_info[1] if getattr(exc, "exc_info", None) else None
+    return inner if isinstance(inner, DownloadError) else None
+
+
+def expected_parts(info: dict, fmt: str, clipped: bool) -> int:
+    """Cuántas descargas hace yt-dlp: en MP4 suelen ser video y audio por separado."""
+    if fmt != "mp4" or clipped:
+        return 1  # con recorte, FFmpeg baja las dos partes juntas
+    return len(info.get("requested_formats") or []) or 2
+
+
 def download(
     url: str,
     fmt: str,
@@ -241,21 +403,84 @@ def download(
     max_duration: int | None = None,
     start: int | None = None,
     end: int | None = None,
+    *,
+    title: str | None = None,
+    artist: str | None = None,
+    only_music: bool = False,
+    normalize: bool = False,
+    fade: bool = False,
+    split_chapters: bool = False,
+    max_filesize_mb: int | None = None,
+    sponsorblock_api: str | None = None,
 ) -> dict:
-    """Descarga y convierte todo el video o el tramo start-end. Devuelve título y ruta del archivo."""
+    """Descarga y convierte todo el video o el tramo start-end.
+
+    Devuelve título, ruta del archivo y su nombre para la descarga.
+    """
     info = fetch_info(url)
     clip = resolve_clip(start, end, int(info.get("duration") or 0), max_duration)
+    if split_chapters and not _chapters(info):
+        raise DownloadError("Este video no tiene capítulos. Desmarca “Un archivo por capítulo”.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    opts = build_options(fmt, output_dir, quality, progress_hook, postprocessor_hook, clip)
+    hook = size_guard(max_filesize_mb * 1024 * 1024, progress_hook) if max_filesize_mb else progress_hook
+    opts = build_options(
+        fmt,
+        output_dir,
+        quality,
+        hook,
+        postprocessor_hook,
+        clip,
+        only_music=only_music,
+        normalize=normalize,
+        fade=fade,
+        split_chapters=split_chapters,
+        sponsorblock_api=sponsorblock_api,
+    )
+    # Etiquetas editadas: FFmpegMetadata toma "track" y "artist" antes que título y canal
+    if title:
+        info["track"] = title
+    if artist:
+        info["artist"] = artist
+
     try:
         with YoutubeDL(opts) as ydl:
-            ydl.download([url])
+            try:
+                # Reusa la información ya consultada (no se vuelve a preguntar a YouTube)
+                ydl.process_ie_result(info, download=True)
+            except YtDlpError as exc:
+                if _own_error(exc):
+                    raise
+                # Las URLs guardadas pueden haber vencido: se consulta de nuevo
+                log.info("Reintentando con información nueva")
+                ydl.download([url])
+    except DownloadError:
+        raise
     except YtDlpError as exc:
-        raise DownloadError(friendly_error(exc)) from exc
+        if own := _own_error(exc):
+            raise own from exc
+        raise _to_download_error(exc) from exc
+
+    base_title = title or info.get("title") or info["id"]
+    display = f"{artist} - {base_title}" if artist else base_title
+    suffix = clips.clip_suffix(clip[0], clip[1]) if clip else ""
+
+    if split_chapters:
+        parts = sorted((output_dir / "capitulos").glob(f"*.{fmt}"))
+        if not parts:
+            raise DownloadError("No pudimos separar los capítulos. Inténtalo con el video completo.")
+        return {
+            "title": base_title,
+            "parts": [str(p) for p in parts],
+            "file_name": f"{display} (capítulos).zip",
+        }
 
     filepath = output_dir / f"{info['id']}.{fmt}"
     if not filepath.exists():
         raise DownloadError("La conversión terminó pero no encontramos el archivo. Inténtalo de nuevo.")
 
-    return {"title": info.get("title") or info["id"], "filepath": str(filepath)}
+    return {
+        "title": base_title,
+        "filepath": str(filepath),
+        "file_name": f"{display}{suffix}.{fmt}",
+    }

@@ -49,6 +49,10 @@ class FakeYDL:
     def __exit__(self, *exc):
         return False
 
+    @staticmethod
+    def sanitize_info(info, remove_private_keys=False):
+        return info
+
     def extract_info(self, url, download=False):
         if isinstance(self.response, Exception):
             raise self.response
@@ -165,7 +169,8 @@ def test_info_endpoint_returns_friendly_error(fake_ydl):
 
 @pytest.mark.parametrize(
     "fmt,quality",
-    [("mp3", "720"), ("mp4", "192"), ("mp3", "999")],
+    # 320 ya no se ofrece: YouTube guarda el audio en unos 160 kbps
+    [("mp3", "720"), ("mp4", "192"), ("mp3", "999"), ("mp3", "320"), ("m4a", "192")],
 )
 def test_job_rejects_quality_of_wrong_format(fmt, quality):
     response = client.post("/jobs", json={"url": URL, "format": fmt, "quality": quality})
@@ -176,9 +181,9 @@ def test_job_rejects_quality_of_wrong_format(fmt, quality):
 
 
 def test_mp3_options_use_bitrate_and_embed_metadata():
-    opts = build_options("mp3", Path("out"), quality="320")
+    opts = build_options("mp3", Path("out"), quality="128")
     keys = [p["key"] for p in opts["postprocessors"]]
-    assert opts["postprocessors"][0]["preferredquality"] == "320"
+    assert opts["postprocessors"][0]["preferredquality"] == "128"
     assert opts["writethumbnail"] is True
     assert keys == ["FFmpegExtractAudio", "FFmpegThumbnailsConvertor", "FFmpegMetadata", "EmbedThumbnail"]
 

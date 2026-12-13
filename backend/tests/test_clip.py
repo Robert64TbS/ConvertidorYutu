@@ -114,3 +114,12 @@ def test_job_accepts_range_and_passes_it_to_the_task():
 
     job = Job.fetch(response.json()["id"], connection=queue.get_redis())
     assert job.args == (URL, "mp4", None, 30, 90)
+    # Las opciones extra viajan aparte, con valores por defecto
+    assert job.kwargs["options"] == {
+        "title": None,
+        "artist": None,
+        "only_music": False,
+        "normalize": False,
+        "fade": False,
+        "split_chapters": False,
+    }
