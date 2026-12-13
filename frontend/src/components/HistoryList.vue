@@ -10,7 +10,7 @@ const c = useConverterState()
   <section
     v-if="c.history.length"
     aria-labelledby="historial-titulo"
-    class="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+    class="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 dark:border-slate-800 dark:bg-slate-900"
   >
     <div>
       <h2 id="historial-titulo" class="inline-flex items-center gap-2 text-lg font-semibold">

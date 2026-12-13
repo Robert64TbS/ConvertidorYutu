@@ -7,7 +7,7 @@ const model = defineModel<boolean>({ required: true })
 </script>
 
 <template>
-  <div class="flex min-h-12 items-center gap-3">
+  <div class="flex min-h-16 items-center gap-4 rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-800">
     <label :for="id" class="flex flex-1 cursor-pointer flex-col">
       <span class="font-medium text-slate-800 dark:text-slate-200">{{ label }}</span>
       <span v-if="detail" :id="`${id}-detalle`" class="text-sm text-slate-600 dark:text-slate-400">{{ detail }}</span>

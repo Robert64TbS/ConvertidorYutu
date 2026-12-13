@@ -17,7 +17,7 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div class="flex gap-2">
+  <div class="flex gap-3">
   <div class="relative min-w-0 flex-1">
     <label for="enlace" class="sr-only">Enlace del video de YouTube</label>
     <AppIcon

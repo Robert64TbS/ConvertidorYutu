@@ -22,10 +22,10 @@ function choose(value: PartChoice) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-4">
     <!-- Control segmentado -->
-    <div class="flex flex-col gap-2">
-      <span id="parte-titulo" class="font-medium text-slate-800 dark:text-slate-200">¿Qué parte del video?</span>
+    <div class="flex flex-col gap-3">
+      <span id="parte-titulo" class="font-semibold text-slate-900 dark:text-slate-100">¿Qué parte del video?</span>
       <div
         role="radiogroup"
         aria-labelledby="parte-titulo"

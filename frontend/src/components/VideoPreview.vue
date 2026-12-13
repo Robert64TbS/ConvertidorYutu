@@ -107,11 +107,11 @@ const maxMinutes = computed(() => Math.floor((props.info?.max_duration ?? 0) / 6
     <!-- Vacío -->
     <div
       v-else
-      class="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center dark:border-slate-700"
+      class="flex min-h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 px-5 py-8 text-center dark:border-slate-700"
     >
       <AppIcon name="video" class="size-10 text-slate-400 dark:text-slate-500" />
       <p class="font-medium text-slate-700 dark:text-slate-300">Aquí verás tu video</p>
-      <p class="max-w-xs text-sm text-slate-600 dark:text-slate-400">
+      <p class="max-w-xs text-sm text-balance text-slate-600 dark:text-slate-400">
         Te mostraremos la imagen, el título y la duración para que confirmes que es el correcto.
       </p>
       <button

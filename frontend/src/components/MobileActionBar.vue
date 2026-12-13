@@ -12,8 +12,9 @@ const c = useConverterState()
 const styles = {
   clasico: {
     bar: 'border-t border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95',
-    primary:
-      'h-14 rounded-xl bg-indigo-600 text-lg font-semibold text-white disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-800 dark:disabled:text-slate-400',
+    primary: 'h-14 rounded-xl bg-indigo-600 text-lg font-semibold text-white',
+    // Apagado: gris sobre gris, nunca gris sobre el acento
+    off: 'h-14 rounded-xl bg-slate-200 text-lg font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-400',
     track: 'h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800',
     fill: 'h-full rounded-full bg-indigo-600',
     stripes: 'progress-indeterminate rounded-full',
@@ -22,6 +23,7 @@ const styles = {
   retro: {
     bar: 'retro-metal border-x-0 border-b-0',
     primary: 'retro-btn retro-btn-primary h-14 font-lcd text-3xl tracking-wide uppercase',
+    off: 'retro-btn h-14 font-lcd text-3xl tracking-wide uppercase',
     track: 'retro-inset h-3',
     fill: 'h-full bg-[#3dff7a]',
     stripes: 'progress-indeterminate-lcd',
@@ -85,7 +87,7 @@ const s = styles[props.variant]
       v-else
       type="button"
       class="flex w-full items-center justify-center gap-2"
-      :class="s.primary"
+      :class="c.canConvert ? s.primary : s.off"
       :disabled="!c.canConvert"
       @click="c.convert"
     >

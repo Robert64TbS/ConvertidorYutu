@@ -6,6 +6,7 @@ import { resolveClip } from '../utils/clip'
 import { addToHistory, minutesLeft, readHistory, type HistoryEntry } from '../utils/history'
 import { ITEM_STATE_TEXT, itemPercent, itemState } from '../utils/playlist'
 import { pickQuality, readPrefs, savePrefs } from '../utils/prefs'
+import { choiceSummary } from '../utils/summary'
 import {
   EXAMPLE_VIDEO_URL,
   formatBytes,
@@ -334,6 +335,19 @@ function createConverter() {
     finished.value ? 'done' : hasInfo.value ? 'active' : 'pending',
   ])
 
+  // Lo elegido en el paso 2, para confirmarlo junto al botón Convertir
+  const summary = computed(() => {
+    if (!hasInfo.value) return []
+    return choiceSummary({
+      format: format.value,
+      quality: qualityOptions.value.find((q) => q.value === quality.value) ?? null,
+      part: part.value,
+      chapterTitle: chapterIndex.value === null ? null : (chapters.value[chapterIndex.value]?.title ?? null),
+      clip: clipError.value ? null : clip.value,
+      listCount: listMode.value ? list.selectedCount.value : null,
+    })
+  })
+
   function savedContext(): SavedContext {
     return {
       url: source.value === 'enlace' ? url.value : null,
@@ -660,6 +674,7 @@ function createConverter() {
     blockedReason,
     canConvert,
     steps,
+    summary,
     job: conversion.job,
     jobError: computed(() => (listMode.value || batch.batch.value ? batch.error.value : conversion.error.value)),
     connectionLost: computed(() => conversion.lost.value || batch.lost.value),

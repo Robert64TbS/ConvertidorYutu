@@ -64,7 +64,7 @@ const c = useConverterState()
       <ul class="flex max-h-[28rem] flex-col gap-1 overflow-y-auto" aria-label="Videos de la lista">
         <li v-for="item in c.list.items" :key="item.id">
           <label
-            class="flex min-h-14 items-center gap-3 rounded-xl border-2 px-2 py-1.5 transition-colors"
+            class="flex min-h-14 items-center gap-3 rounded-xl border-2 px-3 py-2 transition-colors"
             :class="[
               item.reason
                 ? 'cursor-not-allowed border-transparent opacity-60'
@@ -88,7 +88,7 @@ const c = useConverterState()
               alt=""
               loading="lazy"
               referrerpolicy="no-referrer"
-              class="aspect-video w-20 shrink-0 rounded-lg bg-slate-200 object-cover max-sm:hidden dark:bg-slate-800"
+              class="aspect-video w-20 shrink-0 rounded-lg bg-slate-200 object-cover max-sm:hidden sm:w-24 dark:bg-slate-800"
             />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="line-clamp-2 leading-snug font-medium">{{ item.title }}</span>
