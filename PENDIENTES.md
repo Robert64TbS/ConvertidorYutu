@@ -67,6 +67,7 @@ Marca con `[x]` lo terminado y anota la fecha. Lo nuevo va al final de su secci�
 - [ ] Revisar la nueva distribución en el navegador (las dos skins, escritorio, tablet y celular): no se pudo ver renderizada en el entorno donde se hizo
 - [x] **Listas de más de 25 videos** (2026-12-13): se muestran todos (hasta `MAX_PLAYLIST_LISTING`, 200) y se marcan hasta `MAX_PLAYLIST_ITEMS` (25) a la vez, con contador "12 de 25 seleccionados", "Seleccionar los primeros 25" y aviso al llegar al tope. Antes solo salían los primeros 25 y el aviso. Los Mix siguen sin ofrecerse.
 - [x] **Aviso de Mix** (2026-12-13): un enlace de video con `list=RD…` convierte solo el video y avisa por qué, en las dos skins. Decisión: no se aceptan los Mix como lista.
+- [x] **Listas sin videos** (2026-12-13): la lista salía con título y canal pero "0 videos". Causa: `sanitize_info(remove_private_keys=True)` de yt-dlp borra `entries`. Ahora se guarda una copia chica de la lista con sus videos, la caché usa clave nueva (`playlist:v2:`) y una lista sin videos muestra un error claro. Las pruebas usan el `sanitize_info` real de yt-dlp para no volver a esconderlo.
 - [ ] Probar con una lista real de más de 25 videos en las dos skins
 - [ ] Probar una lista real: que `extract_flat` traiga la duración de cada video (si no, la fila sale sin duración y el límite se revisa al convertir) y cómo se ven los videos privados
 - [ ] Listas: el ZIP vuelve a copiar los archivos, así que una lista larga en MP4 ocupa el doble de disco mientras no venza

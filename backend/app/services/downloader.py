@@ -251,6 +251,10 @@ MIX_LIST = (
 # Así llegan los videos privados o borrados en una lista leída con extract_flat
 _UNAVAILABLE_TITLES = {"[private video]", "[deleted video]", "[unavailable video]"}
 _UNAVAILABLE = {"private", "needs_auth", "subscriber_only", "premium_only"}
+EMPTY_LIST = "No pudimos leer los videos de esta lista. Revisa que sea pública y que tenga videos."
+# Lo único que se guarda de cada lista y de cada video: es todo lo que usa summarize_playlist
+_LIST_KEYS = ("_type", "id", "title", "channel", "uploader", "playlist_count")
+_ENTRY_KEYS = ("id", "title", "duration", "availability", "live_status")
 
 
 def playlist_id(url: str) -> str | None:
@@ -274,7 +278,8 @@ def playlist_url(list_id: str) -> str:
 def fetch_playlist(list_id: str, max_listed: int) -> dict:
     """Lista cruda de yt-dlp (solo títulos, sin entrar a cada video). Se piden max_listed + 1
     entradas para saber si la lista sigue."""
-    key = f"playlist:{list_id}:{max_listed}"
+    # "v2": las entradas guardadas con la versión anterior venían vacías
+    key = f"playlist:v2:{list_id}:{max_listed}"
     if cached := _redis_get(key):
         return cached
 
@@ -282,14 +287,24 @@ def fetch_playlist(list_id: str, max_listed: int) -> dict:
     try:
         with YoutubeDL(opts) as ydl:
             info = ydl.extract_info(playlist_url(list_id), download=False)
-            info = ydl.sanitize_info(info, remove_private_keys=True)
     except YtDlpError as exc:
         raise _to_download_error(exc) from exc
 
     if not info or info.get("_type") != "playlist":
         raise DownloadError(NO_LIST)
+    # No se usa sanitize_info(remove_private_keys=True): borra `entries` y la lista quedaba sin videos
+    info = _slim_playlist(info)
     _redis_set(key, info)
     return info
+
+
+def _slim_playlist(info: dict) -> dict:
+    """Copia chica y serializable de la lista, con solo los datos que se muestran."""
+    slim = {k: info.get(k) for k in _LIST_KEYS}
+    slim["entries"] = [
+        {k: entry.get(k) for k in _ENTRY_KEYS} for entry in info.get("entries") or [] if isinstance(entry, dict)
+    ]
+    return slim
 
 
 def summarize_playlist(info: dict, max_items: int, max_duration: int, max_listed: int | None = None) -> dict:
@@ -341,7 +356,10 @@ def get_playlist(list_id: str, max_items: int, max_duration: int, max_listed: in
     if is_mix(list_id):
         raise DownloadError(MIX_LIST)
     max_listed = max(max_listed or max_items, max_items)
-    return summarize_playlist(fetch_playlist(list_id, max_listed), max_items, max_duration, max_listed)
+    data = summarize_playlist(fetch_playlist(list_id, max_listed), max_items, max_duration, max_listed)
+    if not data["items"]:
+        raise DownloadError(EMPTY_LIST)
+    return data
 
 
 def resolve_clip(
