@@ -33,8 +33,36 @@ const s = styles[props.variant]
 
 <template>
   <div v-if="c.hasInfo || c.busy || c.finished" class="fixed inset-x-0 bottom-0 z-20 p-3 sm:hidden" :class="s.bar">
+    <!-- Lista terminada: el ZIP con todos (cada video se descarga desde el paso 3) -->
+    <template v-if="c.batch?.ended">
+      <a
+        v-if="c.batch.zipHref"
+        :href="c.batch.zipHref"
+        download
+        class="flex w-full items-center justify-center gap-2"
+        :class="s.primary"
+      >
+        <AppIcon name="zip" class="size-6" />
+        Descargar todo (ZIP)
+      </a>
+      <div v-else-if="c.batch.zipBusy" class="flex flex-col gap-2 py-1">
+        <span :class="s.text">Armando el ZIP…</span>
+        <div :class="s.track" aria-hidden="true"><div class="h-full w-full" :class="s.stripes" /></div>
+      </div>
+      <button
+        v-else-if="c.batch.canZip"
+        type="button"
+        class="flex w-full items-center justify-center gap-2"
+        :class="s.primary"
+        @click="c.requestZip"
+      >
+        <AppIcon name="zip" class="size-6" />
+        Descargar todo en un ZIP
+      </button>
+      <p v-else class="py-2 text-center" :class="s.text">{{ c.batch.headline }}</p>
+    </template>
     <a
-      v-if="c.finished && c.result?.href"
+      v-else-if="c.finished && c.result?.href"
       :href="c.result.href"
       download
       class="flex w-full items-center justify-center gap-2"
@@ -61,7 +89,11 @@ const s = styles[props.variant]
       :disabled="!c.canConvert"
       @click="c.convert"
     >
-      {{ c.jobError || c.job?.status === 'failed' ? 'Intentar de nuevo' : 'Convertir' }}
+      <template v-if="c.jobError || c.job?.status === 'failed'">Intentar de nuevo</template>
+      <template v-else-if="c.listMode">
+        {{ c.list.selectedCount === 1 ? 'Convertir 1 video' : `Convertir ${c.list.selectedCount} videos` }}
+      </template>
+      <template v-else>Convertir</template>
     </button>
   </div>
 </template>

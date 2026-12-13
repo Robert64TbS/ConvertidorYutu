@@ -15,7 +15,7 @@ from rq.exceptions import NoSuchJobError
 from rq.job import Job
 
 from app import queue
-from app.api.jobs import NOT_YOUTUBE, check_capacity, to_read
+from app.api.jobs import NOT_YOUTUBE, _result_file, check_capacity, to_read
 from app.config import get_settings
 from app.schemas import BatchCreate, BatchItem, BatchRead, PlaylistInfo
 from app.services import filecache
@@ -130,7 +130,11 @@ def create_batch(payload: BatchCreate, request: Request) -> BatchRead:
         vid = item["id"]
         key = filecache.cache_key(vid, fmt, payload.quality, None, None, extras)
         job = _job(filecache.lookup(key))
-        if not job or job.get_status(refresh=True) in ("failed", "stopped", "canceled"):
+        # Se reusa un trabajo igual que sigue en curso, o que terminó y su archivo sigue ahí
+        reusable = job and (
+            job.get_status(refresh=True) in ("queued", "started", "deferred", "scheduled") or _result_file(job)
+        )
+        if not reusable:
             job = batch_queue.enqueue(
                 convert,
                 f"https://www.youtube.com/watch?v={vid}",

@@ -7,13 +7,15 @@ const c = useConverterState()
 
 /** Texto principal de la pantalla (se desplaza si es largo). */
 const message = computed(() => {
+  if (c.batch?.ended) return c.batch.canZip ? `${c.batch.headline} Toca TODO EN ZIP` : c.batch.headline
   if (c.job?.status === 'finished') return '¡Tu archivo está listo! Toca DESCARGAR'
   if (c.job?.status === 'failed') return c.job.error ?? 'La conversión falló'
   if (c.connectionLost) return c.jobError ?? 'Se perdió la conexión'
   if (c.busy) return c.percentKnown ? `${c.stageText} ${c.percent}%` : c.stageText
   if (c.jobError) return c.jobError
-  if (c.loading) return 'Buscando tu video…'
+  if (c.loading) return c.listMode ? 'Buscando la lista…' : 'Buscando tu video…'
   if (c.infoError) return c.infoError
+  if (c.info && c.listMode) return `${c.info.title} · ${c.list.selectedCount} de ${c.list.items.length} videos marcados`
   if (c.info) return c.info.channel ? `${c.info.title} — ${c.info.channel}` : c.info.title
   return c.source === 'archivo' ? 'Elige un archivo para empezar' : 'Pega el enlace de un video para empezar'
 })
@@ -25,14 +27,17 @@ const isError = computed(
 const digits = computed(() => {
   if (c.busy && c.percentKnown) return `${String(c.percent).padStart(3, ' ')}%`
   if (c.busy) return '- - -'
+  if (c.batch?.ended) return `${c.batch.done}/${c.batch.total}`
+  if (c.listMode && c.hasInfo) return `${c.list.selectedCount} VID`
 
   return c.info?.duration ? formatDuration(c.info.duration) : '--:--'
 })
 
 const selectedQuality = computed(() => c.qualityOptions.find((q) => q.value === c.quality)?.detail ?? '')
 const scroll = computed(() => message.value.length > 30)
-const showBar = computed(() => c.busy || c.job?.status === 'finished')
-const barWidth = computed(() => (c.job?.status === 'finished' ? 100 : c.percent))
+const done = computed(() => c.job?.status === 'finished' || !!c.batch?.ended)
+const showBar = computed(() => c.busy || done.value)
+const barWidth = computed(() => (done.value ? 100 : c.percent))
 /** Sin porcentaje: los segmentos se encienden en ola */
 const indeterminate = computed(() => c.busy && !c.percentKnown)
 /** Arriba a la derecha: UPLOAD mientras se sube un archivo propio */

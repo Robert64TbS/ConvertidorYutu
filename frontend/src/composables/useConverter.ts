@@ -4,6 +4,7 @@ import type { ConvertOptions, OutputFormat } from '../api/jobs'
 import { fileUrl } from '../api/jobs'
 import { resolveClip } from '../utils/clip'
 import { addToHistory, minutesLeft, readHistory, type HistoryEntry } from '../utils/history'
+import { ITEM_STATE_TEXT, itemPercent, itemState } from '../utils/playlist'
 import { pickQuality, readPrefs, savePrefs } from '../utils/prefs'
 import {
   EXAMPLE_VIDEO_URL,
@@ -15,8 +16,10 @@ import {
   parseTime,
   splitTitle,
 } from '../utils/youtube'
+import { readSavedBatch, useBatch } from './useBatch'
 import { readSaved, useConversion } from './useConversion'
 import { useLocalFile } from './useLocalFile'
+import { usePlaylist } from './usePlaylist'
 import { useVideoInfo } from './useVideoInfo'
 
 export interface ChoiceOption<V extends string = string> {
@@ -72,13 +75,20 @@ function createConverter() {
   const source = ref<Source>('enlace')
   const text = ref('')
   const file = ref<File | null>(null)
-  const link = useVideoInfo(text)
+  // Un enlace de lista (o un video con `list=` si la persona elige "Ver la lista") abre la lista
+  const list = usePlaylist(text, computed(() => source.value === 'enlace'))
+  const listMode = computed(() => source.value === 'enlace' && list.active.value)
+  const link = useVideoInfo(text, computed(() => !list.active.value))
   const local = useLocalFile(file)
   const conversion = useConversion()
+  const batch = useBatch()
 
-  const info = computed(() => (source.value === 'enlace' ? link.info.value : local.info.value))
-  const loading = computed(() => (source.value === 'enlace' ? link.loading.value : local.loading.value))
-  const infoError = computed(() => (source.value === 'enlace' ? link.error.value : local.error.value))
+  const fromLink = <T,>(single: { value: T }, playlist: { value: T }) => (listMode.value ? playlist.value : single.value)
+  const info = computed(() => (source.value === 'enlace' ? fromLink(link.info, list.info) : local.info.value))
+  const loading = computed(() =>
+    source.value === 'enlace' ? fromLink(link.loading, list.loading) : local.loading.value,
+  )
+  const infoError = computed(() => (source.value === 'enlace' ? fromLink(link.error, list.error) : local.error.value))
   const url = link.url
   const localUrl = local.objectUrl
 
@@ -224,7 +234,7 @@ function createConverter() {
   const startOffer = computed(() => {
     const t = startParam.value
     const duration = info.value?.duration ?? 0
-    if (!t || !info.value || offerDismissed.value) return null
+    if (!t || !info.value || offerDismissed.value || listMode.value) return null
     if (duration && t >= duration) return null
     if (part.value === 'parte' && parseTime(startText.value) === t) return null
     return t
@@ -264,7 +274,8 @@ function createConverter() {
     splitChapters.value = false
   })
 
-  const canEditTags = computed(() => !!info.value && isAudio.value)
+  // En una lista cada archivo usa el título de su video
+  const canEditTags = computed(() => !!info.value && isAudio.value && !listMode.value)
   // "Solo la canción" solo aparece si SponsorBlock tiene marcado este video
   const canOnlyMusic = computed(
     () => source.value === 'enlace' && !!info.value?.has_music_marks && isAudio.value && part.value === 'todo',
@@ -286,21 +297,25 @@ function createConverter() {
   /** true mientras se retoma una conversión tras recargar (no hay que borrar el resultado) */
   let restoring = false
 
+  const busy = computed(() => conversion.busy.value || batch.busy.value)
+
   // Si cambian el enlace o las opciones, el resultado anterior ya no aplica
-  watch([source, text, file, format, quality, part, startText, endText, extras], () => {
-    if (restoring) return
-    if (!conversion.busy.value) conversion.reset()
+  watch([source, text, file, format, quality, part, startText, endText, extras, list.selected], () => {
+    if (restoring || busy.value) return
+    conversion.reset()
+    batch.reset()
   })
 
   const hasInfo = computed(() => info.value !== null)
-  const jobActive = computed(() => conversion.job.value !== null || conversion.busy.value)
-  const finished = computed(() => conversion.job.value?.status === 'finished')
+  const jobActive = computed(() => conversion.job.value !== null || batch.batch.value !== null || busy.value)
+  const finished = computed(() => conversion.job.value?.status === 'finished' || batch.summary.value.ended)
 
   const blockedReason = computed(() => {
     if (!info.value)
       return source.value === 'archivo'
         ? 'Primero elige un archivo en el paso 1.'
         : 'Primero pega el enlace de un video en el paso 1.'
+    if (listMode.value) return list.selectedCount.value ? null : 'Marca al menos un video de la lista.'
     if (part.value === 'todo' && info.value.too_long)
       return `Este video es demasiado largo para convertirlo completo. Elige “Una parte” de hasta ${maxMinutes.value} minutos.`
     if (clipError.value) return 'Revisa la parte del video que elegiste en el paso 2.'
@@ -311,7 +326,7 @@ function createConverter() {
     return null
   })
 
-  const canConvert = computed(() => blockedReason.value === null && !conversion.busy.value)
+  const canConvert = computed(() => blockedReason.value === null && !busy.value)
 
   const steps = computed<[StepState, StepState, StepState]>(() => [
     hasInfo.value ? 'done' : 'active',
@@ -340,7 +355,19 @@ function createConverter() {
       ...range,
       ...extras.value,
     }
-    if (source.value === 'archivo') {
+    if (listMode.value && list.listId.value) {
+      conversion.reset()
+      batch.start(
+        {
+          list_id: list.listId.value,
+          video_ids: [...list.selected.value],
+          format: options.format,
+          quality: options.quality,
+          normalize: !!options.normalize,
+        },
+        { ...savedContext(), url: list.url.value },
+      )
+    } else if (source.value === 'archivo') {
       if (file.value) conversion.startUpload(file.value, options, savedContext())
     } else if (url.value) {
       conversion.start({ url: url.value, ...options }, savedContext())
@@ -349,6 +376,7 @@ function createConverter() {
 
   function startOver() {
     conversion.reset()
+    batch.reset()
     text.value = ''
     file.value = null
     source.value = 'enlace'
@@ -356,14 +384,72 @@ function createConverter() {
     // El formato y la calidad quedan como la última vez
   }
 
+  // --- Lista en proceso: un trabajo por video ------------------------------
+  const batchActive = computed(() => batch.batch.value !== null || batch.busy.value)
+
+  const batchView = computed(() => {
+    const current = batch.batch.value
+    if (!current) return null
+    const { total, done, failed, ended } = batch.summary.value
+    const items = current.items.map((item, index) => {
+      const state = itemState(item.job)
+      return {
+        key: item.video_id,
+        number: index + 1,
+        title: item.title,
+        thumbnail: `https://i.ytimg.com/vi/${item.video_id}/mqdefault.jpg`,
+        state,
+        stateText: state === 'error' ? (item.job?.error ?? ITEM_STATE_TEXT.error) : ITEM_STATE_TEXT[state],
+        percent: itemPercent(item.job),
+        working: state === 'descargando' || state === 'convirtiendo',
+        href: state === 'listo' && item.job ? fileUrl(item.job) : null,
+        fileName: item.job?.file_name ?? null,
+        sizeText: formatBytes(item.job?.file_size ?? null),
+      }
+    })
+    const zip = current.zip
+    const expires = zip?.expires_at ? new Date(zip.expires_at) : null
+    return {
+      title: current.title,
+      format: current.format,
+      items,
+      total,
+      done,
+      failed,
+      ended,
+      /** "¡Tus 8 archivos están listos!" o "Listos 7 de 8" */
+      headline: !ended
+        ? stageText.value
+        : failed === 0
+          ? total === 1
+            ? '¡Tu archivo está listo!'
+            : `¡Tus ${total} archivos están listos!`
+          : `Listos ${done} de ${total}`,
+      /** Con dos o más archivos listos se ofrece juntarlos en un ZIP */
+      canZip: ended && done >= 2,
+      zipBusy: batch.zipBusy.value,
+      zipHref: zip?.status === 'finished' ? fileUrl(zip) : null,
+      zipFileName: zip?.file_name ?? null,
+      zipSizeText: formatBytes(zip?.file_size ?? null),
+      zipExpiresText: expires && !Number.isNaN(expires.getTime()) ? formatTime(expires) : null,
+      zipError: batch.zipError.value ?? (zip?.status === 'failed' ? zip.error : null),
+    }
+  })
+
   // --- Progreso, compartido por las dos skins -----------------------------
   const percent = computed(() => {
+    if (batchActive.value) {
+      const zip = batch.batch.value?.zip
+      if (batch.zipBusy.value && zip) return Math.round(zip.progress ?? 0)
+      return batch.summary.value.percent
+    }
     if (conversion.uploadProgress.value !== null) return Math.round(conversion.uploadProgress.value)
     return Math.round(Math.min(100, Math.max(0, conversion.job.value?.progress ?? 0)))
   })
 
   /** false cuando no sabemos cuánto falta: se muestra una barra en movimiento */
   const percentKnown = computed(() => {
+    if (batchActive.value) return !!batch.batch.value
     if (conversion.uploadProgress.value !== null) return true
     const job = conversion.job.value
     if (!job) return false
@@ -373,6 +459,12 @@ function createConverter() {
   })
 
   const stageText = computed(() => {
+    if (batchActive.value) {
+      if (batch.zipBusy.value) return 'Armando el ZIP…'
+      const { total, done, failed } = batch.summary.value
+      if (!total) return 'Preparando la lista…'
+      return `Convirtiendo ${Math.min(done + failed + 1, total)} de ${total}…`
+    }
     if (conversion.uploadProgress.value !== null) return 'Subiendo tu archivo…'
     switch (conversion.job.value?.stage) {
       case 'queued':
@@ -455,18 +547,42 @@ function createConverter() {
     }),
   )
 
+  // Cada video de una lista que termina también queda en el historial
+  watch(
+    () => batch.batch.value,
+    (current) => {
+      for (const item of current?.items ?? []) {
+        const job = item.job
+        if (!job || job.status !== 'finished' || historyList.value.some((e) => e.id === job.id)) continue
+        historyList.value = addToHistory(localStorage, {
+          id: job.id,
+          title: job.title ?? item.title,
+          format: current!.format,
+          fileName: job.file_name,
+          size: job.file_size,
+          expiresAt: job.expires_at,
+          finishedAt: new Date().toISOString(),
+          url: `https://www.youtube.com/watch?v=${item.video_id}`,
+        })
+      }
+    },
+  )
+
   function convertAgain(entryUrl: string) {
     conversion.reset()
+    batch.reset()
     source.value = 'enlace'
     text.value = entryUrl
   }
 
   // --- Retomar al recargar ---------------------------------------------------
-  const saved = readSaved<SavedContext>()
+  const savedBatch = readSavedBatch<SavedContext>()
+  const saved = readSaved<SavedContext>() ?? savedBatch
   if (saved) {
     restoring = true
     const ctx = saved.context
-    conversion.resume(saved.id, ctx)
+    if (saved === savedBatch) batch.resume(saved.id, ctx)
+    else conversion.resume(saved.id, ctx)
     if (ctx?.url) {
       text.value = ctx.url
       const stopWatching = watch([info, infoError], ([value, err]) => {
@@ -535,16 +651,20 @@ function createConverter() {
     canSplitChapters,
     canNormalize,
     canFade,
+    listMode,
+    list,
+    batch: batchView,
+    requestZip: batch.requestZip,
     hasInfo,
     finished,
     blockedReason,
     canConvert,
     steps,
     job: conversion.job,
-    jobError: conversion.error,
-    connectionLost: conversion.lost,
-    retryPolling: conversion.retryPolling,
-    busy: conversion.busy,
+    jobError: computed(() => (listMode.value || batch.batch.value ? batch.error.value : conversion.error.value)),
+    connectionLost: computed(() => conversion.lost.value || batch.lost.value),
+    retryPolling: () => (batch.batch.value ? batch.retryPolling() : conversion.retryPolling()),
+    busy,
     uploading: computed(() => conversion.uploadProgress.value !== null),
     percent,
     percentKnown,

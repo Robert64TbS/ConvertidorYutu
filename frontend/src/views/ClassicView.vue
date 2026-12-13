@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { OutputFormat } from '../api/jobs'
 import ClipFields from '../components/ClipFields.vue'
 import ClipPlayer from '../components/ClipPlayer.vue'
+import BatchPanel from '../components/BatchPanel.vue'
 import ConversionPanel from '../components/ConversionPanel.vue'
 import ExtraOptions from '../components/ExtraOptions.vue'
 import FileField from '../components/FileField.vue'
@@ -10,6 +11,8 @@ import HistoryList from '../components/HistoryList.vue'
 import LinkField from '../components/LinkField.vue'
 import MobileActionBar from '../components/MobileActionBar.vue'
 import OptionGroup, { type Option } from '../components/OptionGroup.vue'
+import PlaylistOffer from '../components/PlaylistOffer.vue'
+import PlaylistPicker from '../components/PlaylistPicker.vue'
 import SkinSwitch from '../components/SkinSwitch.vue'
 import SourceTabs from '../components/SourceTabs.vue'
 import StartOffer from '../components/StartOffer.vue'
@@ -72,7 +75,7 @@ function startOver() {
           :hint="
             c.source === 'archivo'
               ? 'Un audio o video de tu celular o computadora.'
-              : 'Copia el enlace del video en YouTube y pégalo aquí.'
+              : 'Copia el enlace de un video o de una lista de YouTube y pégalo aquí.'
           "
           :state="c.steps[0]"
         />
@@ -95,6 +98,7 @@ function startOver() {
             <strong>Pegar</strong>.
           </p>
           <StartOffer />
+          <PlaylistOffer />
         </template>
         <FileField
           v-else
@@ -111,7 +115,9 @@ function startOver() {
         <div
           class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900"
         >
+          <PlaylistPicker v-if="c.listMode" />
           <VideoPreview
+            v-else
             :info="c.info"
             :loading="c.loading"
             :error="c.infoError"
@@ -157,7 +163,11 @@ function startOver() {
             <p v-if="c.hasInfo && c.qualityNote" class="text-sm text-slate-600 dark:text-slate-400">
               {{ c.qualityNote }}
             </p>
-            <ClipFields />
+            <p v-if="c.listMode && c.hasInfo" class="text-sm text-slate-600 dark:text-slate-400">
+              El formato y la calidad valen para todos los videos marcados. Recortar y “Solo la canción” son
+              para videos sueltos.
+            </p>
+            <ClipFields v-else />
             <ExtraOptions />
           </div>
 
@@ -170,7 +180,8 @@ function startOver() {
               hint="Toca Convertir y, cuando esté listo, Descargar."
               :state="c.steps[2]"
             />
-            <ConversionPanel @reset="startOver" />
+            <BatchPanel v-if="c.listMode || c.batch" @reset="startOver" />
+            <ConversionPanel v-else @reset="startOver" />
           </div>
         </div>
       </div>

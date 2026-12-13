@@ -44,6 +44,7 @@ export interface Limits {
   video_qualities: QualityOption[]
   default_audio_quality: string
   default_video_quality: string
+  max_playlist_items: number
 }
 
 let limits: Promise<Limits> | null = null

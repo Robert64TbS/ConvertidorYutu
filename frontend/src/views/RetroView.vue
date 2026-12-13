@@ -10,6 +10,7 @@ import {
   History,
   Link,
   ListMusic,
+  ListVideo,
   Music,
   Play,
   RotateCcw,
@@ -24,8 +25,10 @@ import { computed, nextTick, ref } from 'vue'
 import type { OutputFormat } from '../api/jobs'
 import MobileActionBar from '../components/MobileActionBar.vue'
 import LcdDisplay from '../components/retro/LcdDisplay.vue'
+import RetroBatch from '../components/retro/RetroBatch.vue'
 import RetroClipPlayer from '../components/retro/RetroClipPlayer.vue'
 import RetroOptionList from '../components/retro/RetroOptionList.vue'
+import RetroPlaylist from '../components/retro/RetroPlaylist.vue'
 import RetroStep from '../components/retro/RetroStep.vue'
 import RetroSwitch from '../components/retro/RetroSwitch.vue'
 import RetroWindow from '../components/retro/RetroWindow.vue'
@@ -157,7 +160,7 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
           :hint="
             c.source === 'archivo'
               ? 'Un audio o video de tu celular o computadora.'
-              : 'Copia el enlace del video en YouTube y pégalo aquí.'
+              : 'Copia el enlace de un video o de una lista de YouTube y pégalo aquí.'
           "
           :state="c.steps[0]"
         />
@@ -254,6 +257,20 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
               </button>
             </div>
           </div>
+
+          <!-- El video es parte de una lista: se ofrece verla -->
+          <div v-if="c.list.offer" class="flex flex-wrap items-center gap-3 border-2 border-[#1f4e8f] bg-[#0c1a33] p-3">
+            <ListVideo class="size-5 shrink-0 text-[#9fbfff]" />
+            <p class="min-w-48 flex-1">Este video es parte de una lista. ¿Ver todos sus videos y elegir cuáles guardar?</p>
+            <button
+              type="button"
+              class="retro-btn h-12 px-3 font-lcd text-xl uppercase"
+              :disabled="c.busy"
+              @click="c.list.showList"
+            >
+              Ver la lista
+            </button>
+          </div>
         </template>
 
         <template v-else>
@@ -299,6 +316,11 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
         </div>
       </RetroWindow>
 
+      <!-- Lista de reproducción: elegir qué videos convertir -->
+      <RetroWindow v-if="c.listMode && !c.list.error" title="Lista de reproducción" labelledby="ventana-lista">
+        <RetroPlaylist />
+      </RetroWindow>
+
       <!-- Lista: formato, calidad, parte y extras -->
       <RetroWindow title="Lista de opciones" labelledby="ventana-opciones">
         <RetroStep
@@ -326,8 +348,13 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
         </div>
         <p v-if="c.hasInfo && c.qualityNote" :class="help">{{ c.qualityNote }}</p>
 
+        <p v-if="c.listMode && c.hasInfo" :class="help">
+          El formato y la calidad valen para todos los videos marcados. Recortar y “Solo la canción” son para
+          videos sueltos.
+        </p>
+
         <!-- Recorte: todo, un capítulo o una parte -->
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div v-if="!c.listMode" class="grid gap-4 sm:grid-cols-2">
           <RetroOptionList
             id="parte-retro"
             v-model="part"
@@ -461,8 +488,10 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
           </button>
         </div>
 
+        <RetroBatch v-if="c.listMode || c.batch" @reset="startOver" />
+
         <!-- En el celular, Convertir/Descargar están en la barra fija de abajo -->
-        <div class="flex flex-wrap gap-2 max-sm:hidden">
+        <div v-else class="flex flex-wrap gap-2 max-sm:hidden">
           <button
             v-if="!c.finished"
             type="button"
@@ -494,7 +523,8 @@ const help = 'text-[0.95rem] text-[#c3cddb]'
         </div>
 
         <!-- Archivo listo: nombre, escucharlo y volver a empezar -->
-        <template v-if="c.finished && c.result">
+        <template v-if="c.listMode || c.batch" />
+        <template v-else-if="c.finished && c.result">
           <div class="retro-inset flex flex-col gap-1 p-3">
             <span class="lcd-text font-lcd text-2xl break-words">{{ c.result.fileName }}</span>
             <span :class="help">{{ c.result.meta }}</span>

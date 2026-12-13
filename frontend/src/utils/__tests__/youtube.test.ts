@@ -6,6 +6,7 @@ import {
   normalizeYoutubeUrl,
   parseStartParam,
   parseTime,
+  playlistIdFrom,
   splitTitle,
   videoIdFrom,
 } from '../youtube'
@@ -102,5 +103,30 @@ describe('splitTitle', () => {
 
   it('sin guion usa el canal, sin " - Topic"', () => {
     expect(splitTitle('Canción [Lyrics]', 'Artista - Topic')).toEqual({ title: 'Canción', artist: 'Artista' })
+  })
+})
+
+describe('playlistIdFrom', () => {
+  it.each([
+    ['https://www.youtube.com/playlist?list=PLabcdefghij123', 'PLabcdefghij123'],
+    ['youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghij123&index=2', 'PLabcdefghij123'],
+    ['https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk', 'OLAK5uy_abcdefghijk'],
+  ])('%s', (text, id) => {
+    expect(playlistIdFrom(text)).toBe(id)
+  })
+
+  it.each([
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/playlist?list=WL',
+    'https://example.com/playlist?list=PLabcdefghij123',
+    'https://www.youtube.com/playlist?list=PL<script>abc',
+  ])('sin lista: %s', (text) => {
+    expect(playlistIdFrom(text)).toBeNull()
+  })
+
+  it('normalizar el enlace quita la lista (por eso se lee antes)', () => {
+    expect(normalizeYoutubeUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabcdefghij123')).toBe(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    )
   })
 })

@@ -33,6 +33,17 @@ export function videoIdFrom(text: string): string | null {
   return candidate && ID_RE.test(candidate) ? candidate : null
 }
 
+const LIST_RE = /^[A-Za-z0-9_-]{10,64}$/
+
+/**
+ * ID de la lista de reproducción (`list=`), o null. Hay que leerlo antes de normalizar el
+ * enlace, que lo quita. "WL" (Ver más tarde) y "LL" (Me gusta) son privadas y quedan fuera.
+ */
+export function playlistIdFrom(text: string): string | null {
+  const candidate = parse(text)?.searchParams.get('list')
+  return candidate && LIST_RE.test(candidate) ? candidate : null
+}
+
 /**
  * Devuelve el enlace limpio si es de YouTube (solo el video, sin listas ni tiempos), o null.
  * Acepta enlaces sin "https://". Si no encuentra el ID, devuelve el enlace tal cual.
