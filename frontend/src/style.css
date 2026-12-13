@@ -106,7 +106,32 @@
   animation: eq 0.9s ease-in-out infinite;
 }
 
+/* Barra de progreso sin porcentaje conocido: franjas que avanzan */
+@keyframes stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 28px 0;
+  }
+}
+
+@utility progress-indeterminate {
+  background-image: repeating-linear-gradient(45deg, #4f46e5 0 10px, #818cf8 10px 20px);
+  background-size: 28px 28px;
+  animation: stripes 0.8s linear infinite;
+}
+
+/* La misma barra en la pantalla LCD de la skin retro */
+@utility progress-indeterminate-lcd {
+  background-image: repeating-linear-gradient(45deg, #3dff7a 0 10px, #0f5a2a 10px 20px);
+  background-size: 28px 28px;
+  animation: stripes 0.8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .progress-indeterminate,
+  .progress-indeterminate-lcd,
   .animate-marquee,
   .animate-eq,
   .animate-spin,

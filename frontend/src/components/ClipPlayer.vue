@@ -6,7 +6,7 @@ import { useConverterState } from '../composables/useConverter'
 import { formatClock } from '../utils/youtube'
 import AppIcon from './AppIcon.vue'
 
-/** Skin clásica: video de YouTube con barra de inicio/final y botones para marcar la parte. */
+/** Skin clásica: video (de YouTube o archivo propio) con barra de inicio/final y botones para marcar la parte. */
 const c = useConverterState()
 const container = ref<HTMLElement>()
 const p = useClipPlayer(container)
@@ -61,8 +61,8 @@ const secondary =
       <div class="flex flex-col gap-1">
         <SliderRoot
           v-model="p.range.value"
-          :min="0"
-          :max="p.duration.value || 1"
+          :min="p.sliderMin.value"
+          :max="p.sliderMax.value"
           :step="1"
           :min-steps-between-thumbs="1"
           :disabled="c.busy"
@@ -76,7 +76,10 @@ const secondary =
           <span
             v-if="p.duration.value"
             class="pointer-events-none absolute top-1/2 h-5 w-0.5 -translate-y-1/2 bg-slate-900 dark:bg-white"
-            :style="{ left: `${(p.currentTime.value / p.duration.value) * 100}%` }"
+            v-show="p.currentTime.value >= p.sliderMin.value && p.currentTime.value <= p.sliderMax.value"
+            :style="{
+              left: `${((p.currentTime.value - p.sliderMin.value) / Math.max(1, p.sliderMax.value - p.sliderMin.value)) * 100}%`,
+            }"
             aria-hidden="true"
           />
           <SliderThumb
@@ -91,6 +94,22 @@ const secondary =
           <span>Desde {{ formatClock(p.range.value[0] ?? 0) }}</span>
           <span>Vas en {{ p.currentText.value }}</span>
           <span>Hasta {{ formatClock(p.range.value[1] ?? 0) }}</span>
+        </div>
+        <!-- Videos largos: acercar la barra alrededor de la parte para ajustar al segundo -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm text-slate-600 max-sm:hidden dark:text-slate-400">
+            Flechas: mover 1 segundo · Shift + flechas: 10 segundos
+          </p>
+          <button
+            v-if="p.canZoom.value"
+            type="button"
+            class="inline-flex min-h-12 items-center gap-2 rounded-xl px-3 font-medium text-indigo-700 hover:bg-indigo-50 dark:text-indigo-300 dark:hover:bg-indigo-950"
+            :aria-pressed="p.zoomed.value"
+            @click="p.toggleZoom"
+          >
+            <AppIcon :name="p.zoomed.value ? 'alejar' : 'acercar'" class="size-5" />
+            {{ p.zoomed.value ? 'Ver todo el video' : 'Acercar la barra' }}
+          </button>
         </div>
       </div>
 

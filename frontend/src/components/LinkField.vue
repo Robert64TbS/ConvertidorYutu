@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 
 const model = defineModel<string>({ required: true })
-defineProps<{ disabled?: boolean; invalid?: boolean }>()
+defineProps<{ disabled?: boolean; invalid?: boolean; canPaste?: boolean }>()
+const emit = defineEmits<{ paste: [] }>()
 
 const input = ref<HTMLInputElement>()
 
@@ -16,7 +17,8 @@ defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
-  <div class="relative">
+  <div class="flex gap-2">
+  <div class="relative min-w-0 flex-1">
     <label for="enlace" class="sr-only">Enlace del video de YouTube</label>
     <AppIcon
       name="link"
@@ -52,5 +54,17 @@ defineExpose({ focus: () => input.value?.focus() })
     >
       <AppIcon name="x" class="size-5" />
     </button>
+  </div>
+  <!-- Pegar con un toque: en el celular es más fácil que mantener presionado -->
+  <button
+    v-if="canPaste"
+    type="button"
+    class="inline-flex h-14 shrink-0 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 font-semibold text-indigo-800 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-950"
+    :disabled="disabled"
+    @click="emit('paste')"
+  >
+    <AppIcon name="pegar" class="size-5" />
+    Pegar
+  </button>
   </div>
 </template>
