@@ -27,9 +27,12 @@ def ip_group(ip: str) -> str:
         addr = ipaddress.ip_address(ip)
     except ValueError:
         return ip
-    if addr.version == 6 and not addr.ipv4_mapped:
+    if isinstance(addr, ipaddress.IPv6Address):
+        # Una IPv4 escrita como IPv6 (::ffff:1.2.3.4) cuenta como esa IPv4
+        if addr.ipv4_mapped:
+            return str(addr.ipv4_mapped)
         return str(ipaddress.ip_network(f"{addr}/64", strict=False))
-    return str(addr.ipv4_mapped or addr)
+    return str(addr)
 
 
 def hit(redis: Redis, bucket: str, ip: str, limit: int, window: int) -> int | None:

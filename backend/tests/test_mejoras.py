@@ -270,6 +270,8 @@ def test_ipv6_is_grouped_by_64():
     assert ip_group("2001:db8:1:2:aaaa::1") == ip_group("2001:db8:1:2:bbbb::9")
     assert ip_group("2001:db8:1:2::1") != ip_group("2001:db8:1:3::1")
     assert ip_group("1.2.3.4") == "1.2.3.4"
+    assert ip_group("::ffff:1.2.3.4") == "1.2.3.4"
+    assert ip_group("no-es-ip") == "no-es-ip"
 
 
 def test_sliding_window_does_not_count_rejected_requests(fake_redis):
